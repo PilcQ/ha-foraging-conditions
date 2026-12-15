@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.1.0";
+const CARD_VERSION = "0.2.0";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -18,15 +18,24 @@ export const GROUPS = [
   "cloudberry",
 ];
 
-const ICONS = {
-  chanterelle: "mdi:mushroom",
-  bolete: "mdi:mushroom-outline",
-  autumn_mushrooms: "mdi:leaf-maple",
-  milk_cap: "mdi:mushroom",
-  morel: "mdi:sprout",
-  bilberry: "mdi:fruit-grapes",
-  lingonberry: "mdi:fruit-cherries",
-  cloudberry: "mdi:fruit-citrus",
+// Species-true icons, 24x24.
+export const ICON_SVG = {
+  // Golden chanterelle: wavy funnel cap, false gills running down a short stem.
+  chanterelle: `<svg viewBox="0 0 24 24"><path d="M2.5 6.5Q5 4.6 7.6 6q2.2-1.9 4.4-.4 2.2-1.5 4.4.4 2.6-1.4 5.1.5L14.3 13l-.4 7.2q-1.9 1.6-3.8 0L9.7 13Z" fill="#E9A21A"/><path d="M2.5 6.5Q5 4.6 7.6 6q2.2-1.9 4.4-.4 2.2-1.5 4.4.4 2.6-1.4 5.1.5Q16 8.6 12 8.3 8 8.6 2.5 6.5Z" fill="#F4C04A"/><path d="M5.5 8.2 10.2 13M9 8.6l1.9 4.6M12 8.6V13m3-4.4-1.9 4.6m5.4-5-4.7 4.8" stroke="#C17A08" stroke-width=".7" fill="none" stroke-linecap="round"/></svg>`,
+  // Porcini: brown bun-shaped cap, pale pores, thick club stem with a fine net.
+  bolete: `<svg viewBox="0 0 24 24"><path d="M8.2 12.4q-1.9 5 .4 8.6h6.8q2.3-3.6.4-8.6Z" fill="#EBDDBF"/><path d="M9.5 15.5h5M9.2 17.5h5.6M9.6 19.4h4.8" stroke="#CDB98F" stroke-width=".5"/><path d="M1.8 11.2Q2 3 12 3t10.2 8.2Z" fill="#7A4826"/><path d="M5 6.2q2.2-2 5-2.3" stroke="#9C6640" stroke-width="1.1" fill="none" stroke-linecap="round"/><rect x="2.3" y="11" width="19.4" height="1.8" rx=".9" fill="#E3D29A"/></svg>`,
+  // Funnel chanterelle: dark brown funnel with a hollow centre, yellowish stem.
+  autumn_mushrooms: `<svg viewBox="0 0 24 24"><path d="M9.9 12.2 9.4 20.3q2.6 1.6 5.2 0l-.5-8.1Z" fill="#C9A23A"/><path d="M2.4 5.2Q12 9 21.6 5.2 20.4 9.6 14.6 13H9.4Q3.6 9.6 2.4 5.2Z" fill="#5B4331"/><path d="M5.5 8.4 10 12.6m-1.6-3 2.4 3.1m3.4-3.1-2.4 3.1m5.2-4.3L13.9 12.6" stroke="#8C7350" stroke-width=".6" fill="none"/><ellipse cx="12" cy="6.6" rx="3.6" ry="1.1" fill="#2E2219"/><path d="M2.4 5.2Q12 9 21.6 5.2" stroke="#3E2D20" stroke-width=".9" fill="none" stroke-linecap="round"/></svg>`,
+  // Saffron milk cap: orange cap with a dip in the middle and darker rings.
+  milk_cap: `<svg viewBox="0 0 24 24"><path d="M9.6 11.5 9.2 20q2.8 1.5 5.6 0l-.4-8.5Z" fill="#E7A271"/><path d="M2.3 10.5Q2.8 5 12 5t9.7 5.5Q17 12.3 12 9.5q-5 2.8-9.7 1Z" fill="#D9692C"/><path d="M5 9.3q7-4 14 0M7.6 7.8q4.4-2 8.8 0" stroke="#B04E1C" stroke-width=".7" fill="none"/><path d="M2.3 10.5Q7 12.3 12 9.5q5 2.8 9.7 1" stroke="#C25A22" stroke-width=".6" fill="none"/></svg>`,
+  // Morel: tall honeycomb cap, pale hollow stem.
+  morel: `<svg viewBox="0 0 24 24"><path d="M9.2 14.5 8.6 20.4q3.4 1.5 6.8 0l-.6-5.9Z" fill="#EFE3C9"/><path d="M12 2.2q5 1.6 4.8 7.4-.2 3.6-2 5.2H9.2q-1.8-1.6-2-5.2Q7 3.8 12 2.2Z" fill="#B08452"/><g fill="#5F4124"><ellipse cx="10.2" cy="5.6" rx="1" ry="1.5"/><ellipse cx="13.6" cy="5.4" rx="1" ry="1.5"/><ellipse cx="9" cy="9.3" rx="1" ry="1.6"/><ellipse cx="12" cy="8.8" rx="1" ry="1.6"/><ellipse cx="15" cy="9.3" rx="1" ry="1.6"/><ellipse cx="10.4" cy="12.8" rx="1" ry="1.3"/><ellipse cx="13.7" cy="12.8" rx="1" ry="1.3"/></g></svg>`,
+  // Bilberry: dusky blue berries with a crown on top, green leaves.
+  bilberry: `<svg viewBox="0 0 24 24"><path d="M14.5 4.2q5.2-1.6 7 1.6-4.6 2.3-7-1.6Z" fill="#4E8B3A"/><circle cx="8.3" cy="14.3" r="5" fill="#2B3A6E"/><circle cx="16" cy="15.8" r="4.3" fill="#233160"/><circle cx="13" cy="8.7" r="3.6" fill="#33447E"/><g fill="#7C8BC0" opacity=".55"><ellipse cx="6.6" cy="12.4" rx="1.5" ry="1"/><ellipse cx="14.6" cy="14.1" rx="1.2" ry=".8"/><ellipse cx="11.8" cy="7.4" rx="1" ry=".7"/></g><g fill="#141C3A"><circle cx="8.3" cy="14.3" r=".9"/><circle cx="16" cy="15.8" r=".8"/><circle cx="13" cy="8.7" r=".7"/></g></svg>`,
+  // Lingonberry: glossy red berries in a cluster, small dark green leaves.
+  lingonberry: `<svg viewBox="0 0 24 24"><ellipse cx="5.5" cy="7" rx="3.4" ry="1.8" transform="rotate(-30 5.5 7)" fill="#2F6B2C"/><ellipse cx="18.5" cy="6.5" rx="3.4" ry="1.8" transform="rotate(30 18.5 6.5)" fill="#2F6B2C"/><path d="M12 3v6M12 6l-4 5m4-5 4 5" stroke="#5A7A2A" stroke-width=".7" fill="none"/><circle cx="8" cy="14" r="3.6" fill="#C21A2E"/><circle cx="15.7" cy="14.2" r="3.6" fill="#B3142A"/><circle cx="11.8" cy="18.6" r="3.6" fill="#D0223A"/><g fill="#fff" opacity=".7"><circle cx="6.8" cy="12.7" r=".9"/><circle cx="14.6" cy="12.9" r=".9"/><circle cx="10.6" cy="17.3" r=".9"/></g></svg>`,
+  // Cloudberry: amber raspberry-like berry of round drupelets, green sepals.
+  cloudberry: `<svg viewBox="0 0 24 24"><path d="M12 20.5 6.5 22l2.2-3.6L4.5 17l4.6-.6m2.9 4.1 5.5 1.5-2.2-3.6 4.2-1.4-4.6-.6" fill="#4C8A3A"/><g fill="#EE9A2A" stroke="#C9741A" stroke-width=".5"><circle cx="12" cy="5.5" r="2.4"/><circle cx="9.3" cy="8.5" r="2.4"/><circle cx="14.7" cy="8.5" r="2.4"/><circle cx="7.4" cy="12" r="2.4"/><circle cx="12" cy="11" r="2.4"/><circle cx="16.6" cy="12" r="2.4"/><circle cx="9.6" cy="15.2" r="2.4"/><circle cx="14.4" cy="15.2" r="2.4"/></g><g fill="#FFD27A" opacity=".8"><circle cx="11.3" cy="4.8" r=".6"/><circle cx="8.6" cy="7.8" r=".6"/><circle cx="11.3" cy="10.3" r=".6"/></g></svg>`,
 };
 
 const STRINGS = {
@@ -202,7 +211,7 @@ const STYLE = `
   .stats { display: flex; gap: 16px; margin: 8px 0 12px; color: var(--secondary-text-color);
            font-size: 0.85em; flex-wrap: wrap; }
   .stats span { cursor: pointer; }
-  .row { display: grid; grid-template-columns: 28px 1fr 40px; align-items: center;
+  .row { display: grid; grid-template-columns: 30px 1fr 40px; align-items: center;
          gap: 8px; padding: 6px 0; cursor: pointer; }
   .row.off { opacity: .45; }
   .name { font-size: 0.95em; }
@@ -211,7 +220,8 @@ const STYLE = `
          overflow: hidden; margin-top: 4px; }
   .fill { height: 100%; border-radius: 3px; }
   .score { text-align: right; font-weight: 600; font-size: 1.05em; }
-  ha-icon { color: var(--state-icon-color); --mdc-icon-size: 22px; }
+  .icon { display: flex; width: 28px; height: 28px; }
+  .icon svg { width: 28px; height: 28px; }
   .history { margin-top: 12px; }
   .history .label { font-size: 0.78em; color: var(--secondary-text-color); margin-bottom: 4px; }
   .bars { display: flex; align-items: flex-end; gap: 3px; height: 48px; }
@@ -297,7 +307,7 @@ class ForagingConditionsCard extends HTMLElement {
         const pct = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
         return `
           <div class="row ${inSeason ? "" : "off"}" data-entity="${esc(ents.index[g])}">
-            <ha-icon icon="${ICONS[g] || "mdi:pine-tree"}"></ha-icon>
+            <span class="icon" aria-hidden="true">${ICON_SVG[g] || ""}</span>
             <div>
               <div class="name">${esc(name)}</div>
               <div class="sub">${esc(sub)}</div>
