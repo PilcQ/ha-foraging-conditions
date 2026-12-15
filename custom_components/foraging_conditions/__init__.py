@@ -6,12 +6,14 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .coordinator import ForagingConfigEntry, ForagingCoordinator
+from .frontend import async_register_card
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ForagingConfigEntry) -> bool:
     """Set up Foraging Conditions from a config entry."""
+    await async_register_card(hass)
     coordinator = ForagingCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator

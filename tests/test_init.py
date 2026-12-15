@@ -156,3 +156,22 @@ async def test_api_failure_retries_setup(
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is config_entries.ConfigEntryState.SETUP_RETRY
+
+
+async def test_card_is_served_and_registered(
+    hass: HomeAssistant, hass_client, frozen, mock_api
+) -> None:
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+
+    from custom_components.foraging_conditions.frontend import CARD_URL, card_version
+
+    class Urls(set):
+        """Stands in for the frontend's URL manager (the frontend isn't loaded in tests)."""
+
+    hass.data[DATA_EXTRA_MODULE_URL] = Urls()
+    await _setup(hass)
+    assert f"{CARD_URL}?v={card_version()}" in hass.data[DATA_EXTRA_MODULE_URL]
+    client = await hass_client()
+    resp = await client.get(CARD_URL)
+    assert resp.status == 200
+    assert "foraging-conditions-card" in await resp.text()

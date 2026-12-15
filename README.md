@@ -25,6 +25,7 @@ How good are the conditions in the forest right now? This integration turns free
 - **Next mushroom flush:** after a soaking rain (15 mm in 3 days on warm soil), counts down the roughly 10 days until mushrooms are expected.
 - **History sensors:** rain over 7 and 14 days, ground-frost nights over 14 days, 7-day soil temperature and growing degree days, with daily values as attributes for charts.
 - **Languages:** English, Finnish, Swedish and German.
+- **Dashboard card included:** installs and registers itself together with the integration.
 - **Multiple forests:** add the integration once per place you forage.
 
 ## Installation
@@ -86,11 +87,13 @@ The models are built for temperate and boreal forest (35–70° latitude). Outsi
 
 ## Dashboard card
 
-The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card) shows every index, the best days, the flush countdown and a 14-day rain and frost history in one card. It finds the sensors by itself:
+The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card) **comes bundled with the integration** and is registered in your dashboards automatically. No separate install and no resource to add. Just add it to a dashboard: search the card picker for **Foraging Conditions**, or use:
 
 ```yaml
 type: custom:foraging-conditions-card
 ```
+
+It shows every index, the best days, the flush countdown and a 14-day rain and frost history, and it finds the sensors by itself. If your browser shows an old card after an update, reload the page.
 
 Without the card, a plain entities card works too:
 

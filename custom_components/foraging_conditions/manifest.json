@@ -9,10 +9,16 @@
     "@PilcQ"
   ],
   "config_flow": true,
+  "after_dependencies": [
+    "frontend"
+  ],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/PilcQ/ha-foraging-conditions",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/PilcQ/ha-foraging-conditions/issues",
   "requirements": [],
-  "version": "0.3.0"
+  "version": "0.4.0"
 }
