@@ -107,9 +107,6 @@ entities:
   - sensor.foraging_conditions_ground_frost_nights_last_14_days
 ```
 
-## Roadmap
-
-
 ## Contributing
 
 Issues and pull requests are welcome. Good bug reports include your approximate location (latitude to one decimal is plenty) and what you found in the forest compared to the index.
