@@ -1,7 +1,13 @@
 {
   "domain": "foraging_conditions",
   "name": "Foraging Conditions",
-  "codeowners": ["@PilcQ"],
+  "categories": [
+    "weather_alerts.forecasts",
+    "garden_plants"
+  ],
+  "codeowners": [
+    "@PilcQ"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/PilcQ/ha-foraging-conditions",
   "integration_type": "service",
