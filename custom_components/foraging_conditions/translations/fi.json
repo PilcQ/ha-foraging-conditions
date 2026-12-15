@@ -38,16 +38,54 @@
   },
   "entity": {
     "sensor": {
-      "index_chanterelle": { "name": "Kantarelli-indeksi" },
-      "index_bolete": { "name": "Tatti-indeksi" },
-      "index_autumn_mushrooms": { "name": "Syyssieni-indeksi" },
-      "index_bilberry": { "name": "Mustikka-indeksi" },
-      "index_lingonberry": { "name": "Puolukka-indeksi" },
-      "rain_7d": { "name": "Sade 7 vrk" },
-      "rain_14d": { "name": "Sade 14 vrk" },
-      "frost_nights_14d": { "name": "Maanpinnan hallaöitä 14 vrk" },
-      "soil_temp_7d": { "name": "Maan lämpötila 7 vrk keskiarvo" },
-      "degree_days": { "name": "Lämpösumma" }
+      "index_chanterelle": {
+        "name": "Kantarelli-indeksi"
+      },
+      "index_bolete": {
+        "name": "Tatti-indeksi"
+      },
+      "index_autumn_mushrooms": {
+        "name": "Syyssieni-indeksi"
+      },
+      "index_bilberry": {
+        "name": "Mustikka-indeksi"
+      },
+      "index_lingonberry": {
+        "name": "Puolukka-indeksi"
+      },
+      "rain_7d": {
+        "name": "Sade 7 vrk"
+      },
+      "rain_14d": {
+        "name": "Sade 14 vrk"
+      },
+      "frost_nights_14d": {
+        "name": "Maanpinnan hallaöitä 14 vrk"
+      },
+      "soil_temp_7d": {
+        "name": "Maan lämpötila 7 vrk keskiarvo"
+      },
+      "degree_days": {
+        "name": "Lämpösumma"
+      },
+      "best_day_chanterelle": {
+        "name": "Paras päivä kantarelleille"
+      },
+      "best_day_bolete": {
+        "name": "Paras päivä tateille"
+      },
+      "best_day_autumn_mushrooms": {
+        "name": "Paras päivä syyssienille"
+      },
+      "best_day_bilberry": {
+        "name": "Paras päivä mustikoille"
+      },
+      "best_day_lingonberry": {
+        "name": "Paras päivä puolukoille"
+      },
+      "next_flush": {
+        "name": "Seuraava sienisato"
+      }
     }
   }
 }

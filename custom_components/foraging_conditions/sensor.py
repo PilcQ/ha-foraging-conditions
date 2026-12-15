@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -12,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfPrecipitationDepth, UnitOfTemperature
+from homeassistant.const import UnitOfPrecipitationDepth, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -87,6 +88,8 @@ async def async_setup_entry(
     entities: list[SensorEntity] = [
         ForagingIndexSensor(coordinator, group) for group in coordinator.groups
     ]
+    entities += [ForagingBestDaySensor(coordinator, group) for group in coordinator.groups]
+    entities.append(ForagingFlushSensor(coordinator))
     entities += [ForagingWeatherSensor(coordinator, desc) for desc in WEATHER_SENSORS]
     async_add_entities(entities)
 
@@ -140,6 +143,58 @@ class ForagingIndexSensor(ForagingEntity, SensorEntity):
         if result.notes:
             attrs["notes"] = result.notes
         return attrs
+
+
+class ForagingBestDaySensor(ForagingEntity, SensorEntity):
+    """Best day in the coming week for one group."""
+
+    _attr_device_class = SensorDeviceClass.DATE
+
+    def __init__(self, coordinator: ForagingCoordinator, group: str) -> None:
+        super().__init__(coordinator, f"best_day_{group}")
+        self._group = group
+        self._attr_translation_key = f"best_day_{group}"
+
+    @property
+    def native_value(self) -> date | None:
+        best = self.coordinator.data.best_days.get(self._group)
+        return best.day if best else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        best = self.coordinator.data.best_days.get(self._group)
+        if best is None:
+            return {}
+        return {"score": best.score, "daily": best.daily, "trend": best.trend}
+
+
+class ForagingFlushSensor(ForagingEntity, SensorEntity):
+    """Days until the next expected mushroom flush."""
+
+    _attr_translation_key = "next_flush"
+    _attr_native_unit_of_measurement = UnitOfTime.DAYS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: ForagingCoordinator) -> None:
+        super().__init__(coordinator, "next_flush")
+
+    @property
+    def native_value(self) -> int | None:
+        return self.coordinator.data.flush.days_until
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        flush = self.coordinator.data.flush
+
+        def iso(d: date | None) -> str | None:
+            return d.isoformat() if d else None
+
+        return {
+            "trigger_date": iso(flush.trigger_day),
+            "expected_date": iso(flush.expected_day),
+            "window_start": iso(flush.window_start),
+            "window_end": iso(flush.window_end),
+        }
 
 
 class ForagingWeatherSensor(ForagingEntity, SensorEntity):

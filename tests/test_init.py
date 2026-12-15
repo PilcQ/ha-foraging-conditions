@@ -102,6 +102,14 @@ async def test_sensors(hass: HomeAssistant, frozen, mock_api) -> None:
 
     assert hass.states.get("sensor.forest_ground_frost_nights_last_14_days").state == "0"
 
+    best = hass.states.get("sensor.forest_best_day_for_chanterelles")
+    assert best.state == TODAY.isoformat()
+    assert best.attributes["score"] >= 90
+    assert len(best.attributes["daily"]) == 8
+
+    # 3.5 mm a day never adds up to a 15 mm soaking rain in 3 days.
+    assert hass.states.get("sensor.forest_next_mushroom_flush").state == "unknown"
+
 
 async def test_options_limit_groups(hass: HomeAssistant, frozen, mock_api) -> None:
     entry = await _setup(hass)

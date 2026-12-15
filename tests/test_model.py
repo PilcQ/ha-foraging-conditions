@@ -137,3 +137,49 @@ def test_parse_archive_estimates_ground() -> None:
     assert len(days) == 3
     assert days[0].ground_min == pytest.approx(4.0)
     assert days[0].source == "archive"
+
+
+def test_best_day_picks_peak_and_splits_trend() -> None:
+    from custom_components.foraging_conditions.model import best_day
+
+    # Dry history, then steady rain from day 50: chanterelle score climbs.
+    days = make_days(AUG, 50, rain=0.0) + make_days(AUG + timedelta(days=16), 16, rain=4.0)
+    series = Series(days, LAT)
+    today = 49
+    best = best_day("chanterelle", series, today)
+    assert len(best.daily) == 8  # today + 7 days
+    assert len(best.trend) == 9  # the rest of the 16-day forecast
+    assert best.score == max(best.daily.values())
+    assert best.day > series.days[today].day
+
+
+def test_best_day_prefers_earliest_on_tie() -> None:
+    from custom_components.foraging_conditions.model import best_day
+
+    series = Series(make_days(AUG + timedelta(days=16), 76, rain=3.5), LAT)
+    best = best_day("chanterelle", series, 60)
+    assert best.day == series.days[60].day
+
+
+def test_flush_countdown_after_soaking_rain() -> None:
+    from custom_components.foraging_conditions.model import next_flush
+
+    days = make_days(AUG + timedelta(days=16), 76, rain=1.0)
+    today = 60
+    days[today - 3] = replace(days[today - 3], precipitation=20.0)
+    series = Series(days, LAT)
+    flush = next_flush(series, today)
+    assert flush.trigger_day == series.days[today - 3].day
+    assert flush.days_until == 7  # expected 10 days after the trigger
+    # A week later the window is open.
+    assert next_flush(series, today + 5).days_until == 0
+
+
+def test_flush_needs_warm_soil_and_rain() -> None:
+    from custom_components.foraging_conditions.model import next_flush
+
+    days = make_days(AUG + timedelta(days=16), 76, rain=1.0, soil=5.0)
+    days[57] = replace(days[57], precipitation=20.0)
+    assert next_flush(Series(days, LAT), 60).days_until is None
+    dry = make_days(AUG + timedelta(days=16), 76, rain=1.0)
+    assert next_flush(Series(dry, LAT), 60).days_until is None

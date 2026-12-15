@@ -20,6 +20,8 @@ How good are the conditions in the forest right now? This integration turns free
 - **Explained scores:** every index shows what drives it as attributes, such as `rain_14d: 42.0 mm (1.00)` or `soil_temp_7d: 12.4 °C (0.90)`.
 - **Weather-driven seasons:** indexes drop to 0 out of season. The season comes from the weather (soil temperature, snow cover, growing degree days), so it works at any latitude without set dates.
 - **Ground frost, not air frost:** frost is read from the 0 cm ground temperature, which hits the forest floor before the 2 m air reading does.
+- **Best day this week:** for each group, the day in the next 7 days with the highest forecast score, with daily scores and a trend for days 8–16.
+- **Next mushroom flush:** after a soaking rain (15 mm in 3 days on warm soil), counts down the roughly 10 days until mushrooms are expected.
 - **History sensors:** rain over 7 and 14 days, ground-frost nights over 14 days, 7-day soil temperature and growing degree days, with daily values as attributes for charts.
 - **Multiple forests:** add the integration once per place you forage.
 
@@ -53,6 +55,8 @@ Copy `custom_components/foraging_conditions` into your Home Assistant `config/cu
 | Autumn mushroom index | 0–100 | 14-day rain, cool 20-day air temperature, tolerant of light frost |
 | Bilberry index | 0–100 | Ripeness from growing degree days, rain, heat; capped after frost at flowering |
 | Lingonberry index | 0–100 | Ripeness from growing degree days until snow; frost at flowering caps it, first autumn frost adds a bonus |
+| Best day for chanterelles (and each other group) | date | Best day in the next 7 days; attributes `score`, `daily`, `trend` |
+| Next mushroom flush | days | 0 = flush window open now, unknown = no soaking rain in the last 14 or next 7 days |
 | Rain last 7 / 14 days | mm | Sum of daily precipitation |
 | Ground frost nights last 14 days | nights | Nights with ground temperature below −2 °C |
 | Soil temperature 7-day mean | °C | Mean temperature at 6 cm depth |
@@ -79,14 +83,14 @@ entities:
   - sensor.foraging_conditions_chanterelle_index
   - sensor.foraging_conditions_bolete_index
   - sensor.foraging_conditions_bilberry_index
+  - sensor.foraging_conditions_best_day_for_chanterelles
+  - sensor.foraging_conditions_next_mushroom_flush
   - sensor.foraging_conditions_rain_last_14_days
   - sensor.foraging_conditions_ground_frost_nights_last_14_days
 ```
 
 ## Roadmap
 
-- Best foraging day of the coming week, per group
-- Next mushroom flush countdown after heavy rain
 - Lovelace card
 - FMI as an alternative data source in Finland
 - More groups (cloudberry, morels, milk caps) and translations

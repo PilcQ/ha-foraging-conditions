@@ -293,3 +293,76 @@ MODELS = {
 def compute(group: str, series: Series, i: int) -> IndexResult:
     """Compute one group's index for day i of the series."""
     return MODELS[group](series, i)
+
+
+# --- Forecast features -------------------------------------------------------
+
+BEST_DAY_HORIZON = 7
+FLUSH_TRIGGER_MM = 15.0
+FLUSH_MIN_SOIL_C = 8.0
+FLUSH_LAG_DAYS = 10
+FLUSH_WINDOW = (7, 14)
+
+
+@dataclass(slots=True)
+class BestDay:
+    """Highest-scoring day in the coming week for one group."""
+
+    day: date
+    score: int
+    daily: dict[str, int]
+    trend: dict[str, int]
+
+
+@dataclass(slots=True)
+class Flush:
+    """Expected mushroom flush after a soaking rain."""
+
+    days_until: int | None
+    trigger_day: date | None = None
+    expected_day: date | None = None
+    window_start: date | None = None
+    window_end: date | None = None
+
+
+def best_day(group: str, series: Series, today: int, horizon: int = BEST_DAY_HORIZON) -> BestDay:
+    """Score today and the next `horizon` days; days beyond go to a trend."""
+    last = len(series.days) - 1
+    daily: dict[str, int] = {}
+    for i in range(today, min(today + horizon, last) + 1):
+        daily[series.days[i].day.isoformat()] = compute(group, series, i).score
+    trend = {
+        series.days[i].day.isoformat(): compute(group, series, i).score
+        for i in range(min(today + horizon, last) + 1, last + 1)
+    }
+    # Earliest day wins a tie, so "today" is preferred when nothing is better.
+    best_key = max(daily, key=lambda k: (daily[k], -date.fromisoformat(k).toordinal()))
+    return BestDay(date.fromisoformat(best_key), daily[best_key], daily, trend)
+
+
+def next_flush(series: Series, today: int) -> Flush:
+    """Days until mushrooms are expected after a >= 15 mm rain in warm soil.
+
+    Triggers are looked for from 14 days ago to 7 days ahead. 0 means a flush
+    window is open now; None means no trigger in that range.
+    """
+    lo, hi = FLUSH_WINDOW
+    today_day = series.days[today].day
+    best: Flush | None = None
+    for k in range(max(0, today - hi), min(len(series.days) - 1, today + BEST_DAY_HORIZON) + 1):
+        if series.rain(k, 3) < FLUSH_TRIGGER_MM:
+            continue
+        soil = series.mean_soil(k, 7)
+        if soil is None or soil < FLUSH_MIN_SOIL_C or series.snow_cover(k):
+            continue
+        trigger = series.days[k].day
+        start = trigger.fromordinal(trigger.toordinal() + lo)
+        end = trigger.fromordinal(trigger.toordinal() + hi)
+        if end < today_day:
+            continue
+        expected = trigger.fromordinal(trigger.toordinal() + FLUSH_LAG_DAYS)
+        days = 0 if start <= today_day else (expected - today_day).days
+        candidate = Flush(days, trigger, expected, start, end)
+        if best is None or candidate.days_until < best.days_until:  # type: ignore[operator]
+            best = candidate
+    return best or Flush(None)

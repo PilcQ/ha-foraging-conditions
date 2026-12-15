@@ -15,7 +15,17 @@ from homeassistant.util import dt as dt_util
 
 from .api import DayWeather, OpenMeteoClient, OpenMeteoError
 from .const import ALL_GROUPS, CONF_GROUPS, DOMAIN, UPDATE_INTERVAL
-from .model import IndexResult, Series, compute, is_supported_latitude, season_start
+from .model import (
+    BestDay,
+    Flush,
+    IndexResult,
+    Series,
+    best_day,
+    compute,
+    is_supported_latitude,
+    next_flush,
+    season_start,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +39,8 @@ class ForagingData:
     series: Series
     today_index: int
     indexes: dict[str, IndexResult]
+    best_days: dict[str, BestDay]
+    flush: Flush
     supported: bool
 
 
@@ -105,5 +117,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
             series=series,
             today_index=today_index,
             indexes={g: compute(g, series, today_index) for g in self.groups},
+            best_days={g: best_day(g, series, today_index) for g in self.groups},
+            flush=next_flush(series, today_index),
             supported=is_supported_latitude(self.latitude),
         )

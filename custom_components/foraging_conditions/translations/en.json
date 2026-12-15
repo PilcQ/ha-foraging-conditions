@@ -38,16 +38,54 @@
   },
   "entity": {
     "sensor": {
-      "index_chanterelle": { "name": "Chanterelle index" },
-      "index_bolete": { "name": "Bolete index" },
-      "index_autumn_mushrooms": { "name": "Autumn mushroom index" },
-      "index_bilberry": { "name": "Bilberry index" },
-      "index_lingonberry": { "name": "Lingonberry index" },
-      "rain_7d": { "name": "Rain last 7 days" },
-      "rain_14d": { "name": "Rain last 14 days" },
-      "frost_nights_14d": { "name": "Ground frost nights last 14 days" },
-      "soil_temp_7d": { "name": "Soil temperature 7-day mean" },
-      "degree_days": { "name": "Growing degree days" }
+      "index_chanterelle": {
+        "name": "Chanterelle index"
+      },
+      "index_bolete": {
+        "name": "Bolete index"
+      },
+      "index_autumn_mushrooms": {
+        "name": "Autumn mushroom index"
+      },
+      "index_bilberry": {
+        "name": "Bilberry index"
+      },
+      "index_lingonberry": {
+        "name": "Lingonberry index"
+      },
+      "rain_7d": {
+        "name": "Rain last 7 days"
+      },
+      "rain_14d": {
+        "name": "Rain last 14 days"
+      },
+      "frost_nights_14d": {
+        "name": "Ground frost nights last 14 days"
+      },
+      "soil_temp_7d": {
+        "name": "Soil temperature 7-day mean"
+      },
+      "degree_days": {
+        "name": "Growing degree days"
+      },
+      "best_day_chanterelle": {
+        "name": "Best day for chanterelles"
+      },
+      "best_day_bolete": {
+        "name": "Best day for boletes"
+      },
+      "best_day_autumn_mushrooms": {
+        "name": "Best day for autumn mushrooms"
+      },
+      "best_day_bilberry": {
+        "name": "Best day for bilberries"
+      },
+      "best_day_lingonberry": {
+        "name": "Best day for lingonberries"
+      },
+      "next_flush": {
+        "name": "Next mushroom flush"
+      }
     }
   }
 }
