@@ -19,6 +19,7 @@ How good are the conditions in the forest right now? This integration turns free
 - **Eight foraging indexes (0–100):** chanterelle, bolete (porcini), autumn mushrooms (funnel chanterelle, hedgehog), milk caps, spring morels, bilberry / blueberry, lingonberry / cranberry and cloudberry.
 - **Explained scores:** every index shows what drives it as attributes, such as `rain_14d: 42.0 mm (1.00)` or `soil_temp_7d: 12.4 °C (0.90)`.
 - **Weather-driven seasons:** indexes drop to 0 out of season. The season comes from the weather (soil temperature, snow cover, growing degree days), so it works at any latitude without set dates.
+- **Measured data in Finland:** in Finland the integration uses the nearest [Finnish Meteorological Institute](https://en.ilmatieteenlaitos.fi/open-data) stations for past rain, temperatures, ground minimum and snow, instead of model estimates. Soil temperature and the forecast still come from Open-Meteo.
 - **Ground frost, not air frost:** frost is read from the 0 cm ground temperature, which hits the forest floor before the 2 m air reading does.
 - **Best day this week:** for each group, the day in the next 7 days with the highest forecast score, with daily scores and a trend for days 8–16.
 - **Next mushroom flush:** after a soaking rain (15 mm in 3 days on warm soil), counts down the roughly 10 days until mushrooms are expected.
@@ -45,7 +46,12 @@ Copy `custom_components/foraging_conditions` into your Home Assistant `config/cu
 
 1. Go to **Settings → Devices & services → Add integration → Foraging Conditions**.
 2. Give it a name and drop the pin on your forest (it defaults to your home).
-3. Under **Configure**, choose which groups get an index sensor.
+3. Under **Configure**, choose which groups get an index sensor and the weather data source:
+   - **Auto** (default): FMI stations plus Open-Meteo in Finland, Open-Meteo elsewhere.
+   - **Open-Meteo only**.
+   - **FMI stations + Open-Meteo**: also works near the border, if an FMI station is within 60 km.
+
+The `rain_14d` sensor shows the distance to the nearest FMI station for each measurement in its `fmi_station_distance_km` attribute.
 
 ## Sensors
 
@@ -103,7 +109,6 @@ entities:
 
 ## Roadmap
 
-- FMI as an alternative data source in Finland
 
 ## Contributing
 
@@ -116,4 +121,4 @@ If this integration helps you find a basket full of chanterelles, you can suppor
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
 
 - Questions and bugs: [GitHub issues](https://github.com/PilcQ/ha-foraging-conditions/issues)
-- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and, in Finland, the [Finnish Meteorological Institute](https://en.ilmatieteenlaitos.fi/open-data) (CC BY 4.0)

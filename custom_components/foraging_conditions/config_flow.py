@@ -16,7 +16,15 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from .const import ALL_GROUPS, CONF_GROUPS, DEFAULT_NAME, DOMAIN
+from .const import (
+    ALL_GROUPS,
+    CONF_DATA_SOURCE,
+    CONF_GROUPS,
+    DATA_SOURCES,
+    DEFAULT_NAME,
+    DOMAIN,
+    SOURCE_AUTO,
+)
 from .coordinator import ForagingConfigEntry
 
 
@@ -75,6 +83,16 @@ class ForagingOptionsFlow(OptionsFlow):
                         multiple=True,
                         mode=SelectSelectorMode.LIST,
                         translation_key=CONF_GROUPS,
+                    )
+                ),
+                vol.Required(
+                    CONF_DATA_SOURCE,
+                    default=self.config_entry.options.get(CONF_DATA_SOURCE, SOURCE_AUTO),
+                ): SelectSelector(
+                    SelectSelectorConfig(
+                        options=DATA_SOURCES,
+                        mode=SelectSelectorMode.DROPDOWN,
+                        translation_key=CONF_DATA_SOURCE,
                     )
                 ),
             }

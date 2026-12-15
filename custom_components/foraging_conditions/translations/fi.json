@@ -20,7 +20,8 @@
         "title": "Keräilyryhmät",
         "description": "Valitse, mille sieni- ja marjaryhmille luodaan indeksianturi.",
         "data": {
-          "groups": "Ryhmät"
+          "groups": "Ryhmät",
+          "data_source": "Säätietojen lähde"
         }
       }
     }
@@ -36,6 +37,13 @@
         "cloudberry": "Lakka (hilla)",
         "morel": "Huhtasienet (keväällä)",
         "milk_cap": "Rouskut"
+      }
+    },
+    "data_source": {
+      "options": {
+        "auto": "Automaattinen (Suomessa Ilmatieteen laitoksen asemat)",
+        "open_meteo": "Vain Open-Meteo",
+        "fmi": "Ilmatieteen laitoksen asemat + Open-Meteo"
       }
     }
   },

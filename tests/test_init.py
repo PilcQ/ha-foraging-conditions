@@ -22,7 +22,9 @@ from custom_components.foraging_conditions.const import (
     FORECAST_URL,
 )
 
-from .conftest import archive_payload, forecast_payload
+from .conftest import archive_payload, fmi_xml, forecast_payload
+
+FMI_URL = "https://opendata.fmi.fi/wfs"
 
 TODAY = date(2026, 8, 20)
 
@@ -39,6 +41,9 @@ def mock_api(aioclient_mock: AiohttpClientMocker) -> AiohttpClientMocker:
     aioclient_mock.get(
         ARCHIVE_URL, json=archive_payload(date(2026, 1, 1), first - timedelta(days=1))
     )
+    # FMI: the station measured 10 mm yesterday instead of Open-Meteo's 3.5 mm.
+    yesterday = TODAY - timedelta(days=1)
+    aioclient_mock.get(FMI_URL, text=fmi_xml([yesterday], [(62.02, 25.7, {"rrday": 10.0})]))
     return aioclient_mock
 
 
@@ -93,8 +98,11 @@ async def test_sensors(hass: HomeAssistant, frozen, mock_api) -> None:
     assert "rain_14d" in chanterelle.attributes
 
     rain = hass.states.get("sensor.forest_rain_last_14_days")
-    assert float(rain.state) == pytest.approx(49.0)
+    assert float(rain.state) == pytest.approx(49.0 - 3.5 + 10.0)
     assert len(rain.attributes["daily"]) == 14
+    assert rain.attributes["fmi_station_distance_km"]["rrday"] == pytest.approx(2.2, abs=0.2)
+    assert "Finnish Meteorological Institute" in rain.attributes["attribution"]
+    assert chanterelle.attributes["data_source"] == "fmi+open_meteo"
 
     # 14 C mean all season = 9 Cd per day since 1 January.
     dd = hass.states.get("sensor.forest_growing_degree_days")
@@ -107,19 +115,36 @@ async def test_sensors(hass: HomeAssistant, frozen, mock_api) -> None:
     assert best.attributes["score"] >= 90
     assert len(best.attributes["daily"]) == 8
 
-    # 3.5 mm a day never adds up to a 15 mm soaking rain in 3 days.
-    assert hass.states.get("sensor.forest_next_mushroom_flush").state == "unknown"
+    # FMI's 10 mm yesterday makes a 17 mm 3-day soaking rain: flush expected in 9 days.
+    assert hass.states.get("sensor.forest_next_mushroom_flush").state == "9"
 
 
 async def test_options_limit_groups(hass: HomeAssistant, frozen, mock_api) -> None:
     entry = await _setup(hass)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_GROUPS: ["bilberry"]}
+        result["flow_id"], {CONF_GROUPS: ["bilberry"], "data_source": "open_meteo"}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options[CONF_GROUPS] == ["bilberry"]
+    rain = hass.states.get("sensor.forest_rain_last_14_days")
+    assert float(rain.state) == pytest.approx(49.0)  # Open-Meteo only now
+    assert "fmi_station_distance_km" not in rain.attributes
+
+
+async def test_fmi_failure_falls_back(
+    hass: HomeAssistant, frozen, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(FORECAST_URL, json=forecast_payload(TODAY, rain=3.5))
+    aioclient_mock.get(ARCHIVE_URL, json=archive_payload(date(2026, 1, 1), date(2026, 5, 19)))
+    aioclient_mock.get(FMI_URL, status=503, text="busy")
+    await _setup(hass)
+    rain = hass.states.get("sensor.forest_rain_last_14_days")
+    assert float(rain.state) == pytest.approx(49.0)
+    assert hass.states.get("sensor.forest_chanterelle_index").attributes["data_source"] == (
+        "open_meteo"
+    )
 
 
 async def test_api_failure_retries_setup(

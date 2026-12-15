@@ -8,6 +8,12 @@ from typing import Final
 DOMAIN: Final = "foraging_conditions"
 
 CONF_GROUPS: Final = "groups"
+CONF_DATA_SOURCE: Final = "data_source"
+
+SOURCE_AUTO: Final = "auto"
+SOURCE_OPEN_METEO: Final = "open_meteo"
+SOURCE_FMI: Final = "fmi"
+DATA_SOURCES: Final = [SOURCE_AUTO, SOURCE_OPEN_METEO, SOURCE_FMI]
 
 DEFAULT_NAME: Final = "Foraging Conditions"
 UPDATE_INTERVAL: Final = timedelta(hours=3)
@@ -38,3 +44,6 @@ ALL_GROUPS: Final = [
 ]
 
 ATTRIBUTION: Final = "Weather data by Open-Meteo.com (CC BY 4.0)"
+ATTRIBUTION_FMI: Final = (
+    "Weather data by the Finnish Meteorological Institute and Open-Meteo.com (CC BY 4.0)"
+)

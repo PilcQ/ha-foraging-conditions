@@ -19,7 +19,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, DOMAIN
+from .const import ATTRIBUTION, ATTRIBUTION_FMI, DOMAIN
 from .coordinator import ForagingConfigEntry, ForagingCoordinator, ForagingData
 
 PARALLEL_UPDATES = 0
@@ -98,7 +98,6 @@ class ForagingEntity(CoordinatorEntity[ForagingCoordinator]):
     """Common base: one service device per configured location."""
 
     _attr_has_entity_name = True
-    _attr_attribution = ATTRIBUTION
 
     def __init__(self, coordinator: ForagingCoordinator, key: str) -> None:
         super().__init__(coordinator)
@@ -112,6 +111,10 @@ class ForagingEntity(CoordinatorEntity[ForagingCoordinator]):
             entry_type=DeviceEntryType.SERVICE,
             configuration_url="https://open-meteo.com/",
         )
+
+    @property
+    def attribution(self) -> str:
+        return ATTRIBUTION_FMI if self.coordinator.data.fmi_used else ATTRIBUTION
 
 
 class ForagingIndexSensor(ForagingEntity, SensorEntity):
@@ -138,6 +141,7 @@ class ForagingIndexSensor(ForagingEntity, SensorEntity):
         attrs: dict[str, Any] = {
             "in_season": result.in_season,
             "experimental_location": not data.supported,
+            "data_source": "fmi+open_meteo" if data.fmi_used else "open_meteo",
         }
         attrs.update({name: f.as_text() for name, f in result.factors.items()})
         if result.notes:
@@ -221,7 +225,12 @@ class ForagingWeatherSensor(ForagingEntity, SensorEntity):
         data = self.coordinator.data
         days = data.series.window(data.today_index, 14)
         if key == "rain_14d":
-            return {"daily": {d.day.isoformat(): round(d.precipitation, 1) for d in days}}
+            attrs: dict[str, Any] = {
+                "daily": {d.day.isoformat(): round(d.precipitation, 1) for d in days}
+            }
+            if data.fmi_used and data.fmi_distances:
+                attrs["fmi_station_distance_km"] = data.fmi_distances
+            return attrs
         return {
             "daily_ground_min": {
                 d.day.isoformat(): (round(d.ground_min, 1) if d.ground_min is not None else None)

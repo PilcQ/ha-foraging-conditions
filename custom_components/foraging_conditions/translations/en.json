@@ -20,7 +20,8 @@
         "title": "Foraging groups",
         "description": "Choose which mushroom and berry groups get an index sensor.",
         "data": {
-          "groups": "Groups"
+          "groups": "Groups",
+          "data_source": "Weather data source"
         }
       }
     }
@@ -36,6 +37,13 @@
         "cloudberry": "Cloudberry",
         "morel": "Morel (spring)",
         "milk_cap": "Milk caps"
+      }
+    },
+    "data_source": {
+      "options": {
+        "auto": "Auto (FMI stations in Finland)",
+        "open_meteo": "Open-Meteo only",
+        "fmi": "FMI stations + Open-Meteo"
       }
     }
   },

@@ -88,3 +88,28 @@ def archive_payload(start: date, end: date, tmean: float = 14.0) -> dict:
             "temperature_2m_mean": [tmean] * n,
         }
     }
+
+
+def fmi_xml(days: list[date], stations: list[tuple[float, float, dict[str, float]]]) -> str:
+    """FMI daily::simple style XML: one element per station, day and parameter."""
+    members = []
+    for day in days:
+        for lat, lon, values in stations:
+            for name, value in values.items():
+                members.append(
+                    "<wfs:member><BsWfs:BsWfsElement>"
+                    f"<BsWfs:Location><gml:Point><gml:pos>{lat} {lon} </gml:pos></gml:Point>"
+                    "</BsWfs:Location>"
+                    f"<BsWfs:Time>{day.isoformat()}T00:00:00Z</BsWfs:Time>"
+                    f"<BsWfs:ParameterName>{name}</BsWfs:ParameterName>"
+                    f"<BsWfs:ParameterValue>{value}</BsWfs:ParameterValue>"
+                    "</BsWfs:BsWfsElement></wfs:member>"
+                )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" '
+        'xmlns:BsWfs="http://xml.fmi.fi/schema/wfs/2.0" '
+        'xmlns:gml="http://www.opengis.net/gml/3.2">'
+        + "".join(members)
+        + "</wfs:FeatureCollection>"
+    )

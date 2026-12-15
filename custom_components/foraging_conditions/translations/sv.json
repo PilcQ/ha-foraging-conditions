@@ -20,7 +20,8 @@
         "title": "Plockgrupper",
         "description": "Välj vilka svamp- och bärgrupper som får en indexsensor.",
         "data": {
-          "groups": "Grupper"
+          "groups": "Grupper",
+          "data_source": "Källa för väderdata"
         }
       }
     }
@@ -36,6 +37,13 @@
         "cloudberry": "Hjortron",
         "morel": "Murklor (vår)",
         "milk_cap": "Riskor"
+      }
+    },
+    "data_source": {
+      "options": {
+        "auto": "Automatisk (FMI-stationer i Finland)",
+        "open_meteo": "Endast Open-Meteo",
+        "fmi": "FMI-stationer + Open-Meteo"
       }
     }
   },

@@ -20,7 +20,8 @@
         "title": "Sammelgruppen",
         "description": "Wähle, welche Pilz- und Beerengruppen einen Indexsensor erhalten.",
         "data": {
-          "groups": "Gruppen"
+          "groups": "Gruppen",
+          "data_source": "Wetterdatenquelle"
         }
       }
     }
@@ -36,6 +37,13 @@
         "cloudberry": "Moltebeere",
         "morel": "Morcheln (Frühling)",
         "milk_cap": "Milchlinge (Reizker)"
+      }
+    },
+    "data_source": {
+      "options": {
+        "auto": "Automatisch (FMI-Stationen in Finnland)",
+        "open_meteo": "Nur Open-Meteo",
+        "fmi": "FMI-Stationen + Open-Meteo"
       }
     }
   },

@@ -55,6 +55,25 @@ async def main(lat, lon):
         assert any(d.ground_min is not None for d in fc), "no ground temperature"
 
 
+async def fmi_check(lat, lon):
+    from datetime import timedelta
+
+    from custom_components.foraging_conditions.fmi import FmiClient
+
+    async with aiohttp.ClientSession() as s:
+        today = date.today()
+        data = await FmiClient(s).async_get_daily(
+            lat, lon, today - timedelta(days=14), today - timedelta(days=1)
+        )
+        print("FMI", lat, lon, "days", len(data.values), "nearest km", data.distances)
+        for day in sorted(data.values)[-3:]:
+            print("  ", day, data.values[day])
+        assert len(data.values) >= 10, "expected about 14 days of FMI data"
+        assert "rrday" in data.distances, "no FMI rain station nearby"
+
+
 for lat, lon in ((61.5, 25.0), (47.0, 8.0), (-41.0, 175.0)):
     asyncio.run(main(lat, lon))
     time.sleep(2)
+
+asyncio.run(fmi_check(61.5, 25.0))
