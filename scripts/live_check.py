@@ -3,6 +3,7 @@
 import asyncio
 from datetime import date
 import sys
+import time
 
 import aiohttp
 
@@ -56,3 +57,4 @@ async def main(lat, lon):
 
 for lat, lon in ((61.5, 25.0), (47.0, 8.0), (-41.0, 175.0)):
     asyncio.run(main(lat, lon))
+    time.sleep(2)

@@ -123,8 +123,9 @@ async def test_options_limit_groups(hass: HomeAssistant, frozen, mock_api) -> No
 
 
 async def test_api_failure_retries_setup(
-    hass: HomeAssistant, frozen, aioclient_mock: AiohttpClientMocker
+    hass: HomeAssistant, frozen, aioclient_mock: AiohttpClientMocker, monkeypatch
 ) -> None:
+    monkeypatch.setattr("custom_components.foraging_conditions.api.RETRY_DELAY", 0)
     aioclient_mock.get(FORECAST_URL, status=500)
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_LATITUDE: 62.0, CONF_LONGITUDE: 25.7})
     entry.add_to_hass(hass)

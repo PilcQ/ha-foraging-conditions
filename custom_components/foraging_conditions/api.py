@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
@@ -15,6 +16,7 @@ from .const import ARCHIVE_URL, FORECAST_DAYS, FORECAST_URL, PAST_DAYS
 # ground minimum is estimated from the 2 m air minimum. Clear, calm nights make
 # the forest floor about this much colder than the screen-level reading.
 ARCHIVE_GROUND_OFFSET = 2.0
+RETRY_DELAY = 5.0
 
 DAILY_VARS = (
     "precipitation_sum",
@@ -139,16 +141,22 @@ class OpenMeteoClient:
         self._session = session
 
     async def _get(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
-        try:
-            async with self._session.get(
-                url, params=params, timeout=aiohttp.ClientTimeout(total=30)
-            ) as resp:
-                if resp.status != 200:
-                    text = await resp.text()
-                    raise OpenMeteoError(f"HTTP {resp.status}: {text[:200]}")
-                return await resp.json()
-        except (aiohttp.ClientError, TimeoutError) as err:
-            raise OpenMeteoError(str(err)) from err
+        """GET JSON, retrying once on a network error or timeout."""
+        last_err: Exception | None = None
+        for attempt in range(2):
+            try:
+                async with self._session.get(
+                    url, params=params, timeout=aiohttp.ClientTimeout(total=60)
+                ) as resp:
+                    if resp.status != 200:
+                        text = await resp.text()
+                        raise OpenMeteoError(f"HTTP {resp.status}: {text[:200]}")
+                    return await resp.json()
+            except (aiohttp.ClientError, TimeoutError) as err:
+                last_err = err
+                if attempt == 0:
+                    await asyncio.sleep(RETRY_DELAY)
+        raise OpenMeteoError(str(last_err) or type(last_err).__name__) from last_err
 
     async def async_get_forecast(
         self, latitude: float, longitude: float, today: date
