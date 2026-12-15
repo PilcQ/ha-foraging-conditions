@@ -19,7 +19,10 @@ from .const import (
     GROUP_BILBERRY,
     GROUP_BOLETE,
     GROUP_CHANTERELLE,
+    GROUP_CLOUDBERRY,
     GROUP_LINGONBERRY,
+    GROUP_MILK_CAP,
+    GROUP_MOREL,
 )
 
 if TYPE_CHECKING:
@@ -281,12 +284,78 @@ def lingonberry(series: Series, i: int) -> IndexResult:
     return IndexResult(_finish(raw, f["flowering_frost_nights"].score, gate, bonus), gate, f, notes)
 
 
+def cloudberry(series: Series, i: int) -> IndexResult:
+    """Bog berry that ripens before bilberry; very sensitive to frost at flowering.
+
+    Bands are starting heuristics (no published degree-day study found):
+    ripe at about 450-650 Cd, flowering at about 50-150 Cd.
+    """
+    dd = series.degree_days(i)
+    rain = series.rain(i, 14)
+    hot = series.hot_days(i, 7)
+    f = {
+        "degree_days": Factor(dd, trapezoid(dd, 400, 450, 650, 800), "°Cd"),
+        "rain_14d": Factor(rain, min(1.0, rain / 15), "mm"),
+        "hot_days_7d": Factor(hot, max(0.0, 1 - hot / 7)),
+    }
+    flower_frost = series.frost_during(i, 50, 150)
+    f["flowering_frost_nights"] = Factor(flower_frost, max(0.1, 1 - 0.3 * flower_frost))
+    gate = 400 < dd < 800 and not series.snow_cover(i)
+    raw = 0.7 * f["degree_days"].score + 0.2 * f["rain_14d"].score + 0.1 * f["hot_days_7d"].score
+    return IndexResult(_finish(raw, f["flowering_frost_nights"].score, gate), gate, f)
+
+
+def morel(series: Series, i: int) -> IndexResult:
+    """Spring morels: soil warming to 10-16 C after snowmelt, with spring rain.
+
+    Only scored early in the season (under 500 Cd). Soil band from extension
+    guidance of 50-60 F at 4 inches; the rest are starting heuristics.
+    """
+    soil = series.mean_soil(i, 7)
+    rain = series.rain(i, 14)
+    dd = series.degree_days(i)
+    f = {
+        "rain_14d": Factor(rain, trapezoid(rain, 10, 25, 70, 140), "mm"),
+        "soil_temp_7d": Factor(soil, trapezoid(soil, 7, 10, 16, 20), "°C"),
+        "drought": _drought(series, i),
+        "degree_days": Factor(dd, 1.0 if dd < 500 else 0.0, "°Cd"),
+    }
+    frost = series.frost_nights(i, 3)
+    f["frost_nights_3d"] = Factor(frost, 1.0 if frost == 0 else 0.5)
+    gate = dd < 500 and soil is not None and soil > 5 and not series.snow_cover(i)
+    raw = 0.4 * f["rain_14d"].score + 0.4 * f["soil_temp_7d"].score + 0.2 * f["drought"].score
+    cap = min(1.0 if frost == 0 else 0.5, _limiting(f["rain_14d"].score, f["soil_temp_7d"].score))
+    return IndexResult(_finish(raw, cap, gate), gate, f)
+
+
+def milk_cap(series: Series, i: int) -> IndexResult:
+    """Late-summer and autumn milk caps (Lactarius): like boletes, a bit cooler."""
+    air = series.mean_air(i, 20)
+    soil = series.mean_soil(i, 7)
+    rain = series.rain(i, 21)
+    f = {
+        "rain_21d": Factor(rain, trapezoid(rain, 20, 50, 110, 180), "mm"),
+        "air_temp_20d": Factor(air, trapezoid(air, 5, 9, 15, 19), "°C"),
+        "drought": _drought(series, i),
+    }
+    frost = series.frost_nights(i, 7)
+    f["frost_nights_7d"] = Factor(frost, 1.0 if frost < 2 else 0.0)
+    gate = soil is not None and soil > 4 and not series.snow_cover(i)
+    raw = 0.45 * f["rain_21d"].score + 0.35 * f["air_temp_20d"].score + 0.2 * f["drought"].score
+    raw *= _heat_multiplier(series, i)
+    cap = min(1.0 if frost < 2 else 0.0, _limiting(f["rain_21d"].score, f["air_temp_20d"].score))
+    return IndexResult(_finish(raw, cap, gate), gate, f)
+
+
 MODELS = {
     GROUP_CHANTERELLE: chanterelle,
     GROUP_BOLETE: bolete,
     GROUP_AUTUMN: autumn_mushrooms,
     GROUP_BILBERRY: bilberry,
     GROUP_LINGONBERRY: lingonberry,
+    GROUP_CLOUDBERRY: cloudberry,
+    GROUP_MOREL: morel,
+    GROUP_MILK_CAP: milk_cap,
 }
 
 

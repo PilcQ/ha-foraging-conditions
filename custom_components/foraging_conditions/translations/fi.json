@@ -32,7 +32,10 @@
         "bolete": "Tatit (herkkutatti)",
         "autumn_mushrooms": "Syyssienet (suppilovahvero, vaaleaorakas)",
         "bilberry": "Mustikka",
-        "lingonberry": "Puolukka / karpalo"
+        "lingonberry": "Puolukka / karpalo",
+        "cloudberry": "Lakka (hilla)",
+        "morel": "Huhtasienet (keväällä)",
+        "milk_cap": "Rouskut"
       }
     }
   },
@@ -85,6 +88,24 @@
       },
       "next_flush": {
         "name": "Seuraava sienisato"
+      },
+      "index_cloudberry": {
+        "name": "Lakka-indeksi"
+      },
+      "best_day_cloudberry": {
+        "name": "Paras päivä lakoille"
+      },
+      "index_morel": {
+        "name": "Huhtasieni-indeksi"
+      },
+      "best_day_morel": {
+        "name": "Paras päivä huhtasienille"
+      },
+      "index_milk_cap": {
+        "name": "Rousku-indeksi"
+      },
+      "best_day_milk_cap": {
+        "name": "Paras päivä rouskuille"
       }
     }
   }

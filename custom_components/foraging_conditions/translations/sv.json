@@ -1,0 +1,112 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Foraging Conditions",
+        "description": "Välj skogen där du plockar. Väderdata kommer från Open-Meteo och kräver ingen API-nyckel.",
+        "data": {
+          "name": "Namn",
+          "location": "Skogens plats"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Den här platsen är redan konfigurerad."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Plockgrupper",
+        "description": "Välj vilka svamp- och bärgrupper som får en indexsensor.",
+        "data": {
+          "groups": "Grupper"
+        }
+      }
+    }
+  },
+  "selector": {
+    "groups": {
+      "options": {
+        "chanterelle": "Kantarell",
+        "bolete": "Soppar (Karl Johan)",
+        "autumn_mushrooms": "Höstsvampar (trattkantarell, blek taggsvamp)",
+        "bilberry": "Blåbär",
+        "lingonberry": "Lingon / tranbär",
+        "cloudberry": "Hjortron",
+        "morel": "Murklor (vår)",
+        "milk_cap": "Riskor"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "index_chanterelle": {
+        "name": "Kantarellindex"
+      },
+      "index_bolete": {
+        "name": "Soppindex"
+      },
+      "index_autumn_mushrooms": {
+        "name": "Höstsvampindex"
+      },
+      "index_bilberry": {
+        "name": "Blåbärsindex"
+      },
+      "index_lingonberry": {
+        "name": "Lingonindex"
+      },
+      "rain_7d": {
+        "name": "Regn 7 dygn"
+      },
+      "rain_14d": {
+        "name": "Regn 14 dygn"
+      },
+      "frost_nights_14d": {
+        "name": "Markfrostnätter 14 dygn"
+      },
+      "soil_temp_7d": {
+        "name": "Marktemperatur 7-dygnsmedel"
+      },
+      "degree_days": {
+        "name": "Temperatursumma"
+      },
+      "best_day_chanterelle": {
+        "name": "Bästa dag för kantareller"
+      },
+      "best_day_bolete": {
+        "name": "Bästa dag för soppar"
+      },
+      "best_day_autumn_mushrooms": {
+        "name": "Bästa dag för höstsvampar"
+      },
+      "best_day_bilberry": {
+        "name": "Bästa dag för blåbär"
+      },
+      "best_day_lingonberry": {
+        "name": "Bästa dag för lingon"
+      },
+      "next_flush": {
+        "name": "Nästa svampskörd"
+      },
+      "index_cloudberry": {
+        "name": "Hjortronindex"
+      },
+      "best_day_cloudberry": {
+        "name": "Bästa dag för hjortron"
+      },
+      "index_morel": {
+        "name": "Murkelindex"
+      },
+      "best_day_morel": {
+        "name": "Bästa dag för murklor"
+      },
+      "index_milk_cap": {
+        "name": "Riskindex"
+      },
+      "best_day_milk_cap": {
+        "name": "Bästa dag för riskor"
+      }
+    }
+  }
+}

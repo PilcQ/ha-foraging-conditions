@@ -32,7 +32,10 @@
         "bolete": "Bolete (porcini)",
         "autumn_mushrooms": "Autumn mushrooms (funnel chanterelle, hedgehog)",
         "bilberry": "Bilberry / blueberry",
-        "lingonberry": "Lingonberry / cranberry"
+        "lingonberry": "Lingonberry / cranberry",
+        "cloudberry": "Cloudberry",
+        "morel": "Morel (spring)",
+        "milk_cap": "Milk caps"
       }
     }
   },
@@ -85,6 +88,24 @@
       },
       "next_flush": {
         "name": "Next mushroom flush"
+      },
+      "index_cloudberry": {
+        "name": "Cloudberry index"
+      },
+      "best_day_cloudberry": {
+        "name": "Best day for cloudberries"
+      },
+      "index_morel": {
+        "name": "Morel index"
+      },
+      "best_day_morel": {
+        "name": "Best day for morels"
+      },
+      "index_milk_cap": {
+        "name": "Milk cap index"
+      },
+      "best_day_milk_cap": {
+        "name": "Best day for milk caps"
       }
     }
   }

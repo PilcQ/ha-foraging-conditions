@@ -39,6 +39,24 @@
       },
       "next_flush": {
         "default": "mdi:timer-sand"
+      },
+      "index_cloudberry": {
+        "default": "mdi:fruit-citrus"
+      },
+      "best_day_cloudberry": {
+        "default": "mdi:calendar-star"
+      },
+      "index_morel": {
+        "default": "mdi:sprout"
+      },
+      "best_day_morel": {
+        "default": "mdi:calendar-star"
+      },
+      "index_milk_cap": {
+        "default": "mdi:mushroom"
+      },
+      "best_day_milk_cap": {
+        "default": "mdi:calendar-star"
       }
     }
   }

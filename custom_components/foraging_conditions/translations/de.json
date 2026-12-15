@@ -1,0 +1,112 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Foraging Conditions",
+        "description": "Wähle den Wald, in dem du sammelst. Die Wetterdaten stammen von Open-Meteo und benötigen keinen API-Schlüssel.",
+        "data": {
+          "name": "Name",
+          "location": "Standort des Waldes"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Dieser Standort ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sammelgruppen",
+        "description": "Wähle, welche Pilz- und Beerengruppen einen Indexsensor erhalten.",
+        "data": {
+          "groups": "Gruppen"
+        }
+      }
+    }
+  },
+  "selector": {
+    "groups": {
+      "options": {
+        "chanterelle": "Pfifferling",
+        "bolete": "Röhrlinge (Steinpilz)",
+        "autumn_mushrooms": "Herbstpilze (Trompetenpfifferling, Semmelstoppelpilz)",
+        "bilberry": "Heidelbeere",
+        "lingonberry": "Preiselbeere / Moosbeere",
+        "cloudberry": "Moltebeere",
+        "morel": "Morcheln (Frühling)",
+        "milk_cap": "Milchlinge (Reizker)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "index_chanterelle": {
+        "name": "Pfifferling-Index"
+      },
+      "index_bolete": {
+        "name": "Steinpilz-Index"
+      },
+      "index_autumn_mushrooms": {
+        "name": "Herbstpilz-Index"
+      },
+      "index_bilberry": {
+        "name": "Heidelbeer-Index"
+      },
+      "index_lingonberry": {
+        "name": "Preiselbeer-Index"
+      },
+      "rain_7d": {
+        "name": "Regen 7 Tage"
+      },
+      "rain_14d": {
+        "name": "Regen 14 Tage"
+      },
+      "frost_nights_14d": {
+        "name": "Bodenfrostnächte 14 Tage"
+      },
+      "soil_temp_7d": {
+        "name": "Bodentemperatur 7-Tage-Mittel"
+      },
+      "degree_days": {
+        "name": "Wärmesumme"
+      },
+      "best_day_chanterelle": {
+        "name": "Bester Tag für Pfifferlinge"
+      },
+      "best_day_bolete": {
+        "name": "Bester Tag für Steinpilze"
+      },
+      "best_day_autumn_mushrooms": {
+        "name": "Bester Tag für Herbstpilze"
+      },
+      "best_day_bilberry": {
+        "name": "Bester Tag für Heidelbeeren"
+      },
+      "best_day_lingonberry": {
+        "name": "Bester Tag für Preiselbeeren"
+      },
+      "next_flush": {
+        "name": "Nächster Pilzschub"
+      },
+      "index_cloudberry": {
+        "name": "Moltebeer-Index"
+      },
+      "best_day_cloudberry": {
+        "name": "Bester Tag für Moltebeeren"
+      },
+      "index_morel": {
+        "name": "Morchel-Index"
+      },
+      "best_day_morel": {
+        "name": "Bester Tag für Morcheln"
+      },
+      "index_milk_cap": {
+        "name": "Milchling-Index"
+      },
+      "best_day_milk_cap": {
+        "name": "Bester Tag für Milchlinge"
+      }
+    }
+  }
+}

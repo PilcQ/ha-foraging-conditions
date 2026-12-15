@@ -183,3 +183,39 @@ def test_flush_needs_warm_soil_and_rain() -> None:
     assert next_flush(Series(days, LAT), 60).days_until is None
     dry = make_days(AUG + timedelta(days=16), 76, rain=1.0)
     assert next_flush(Series(dry, LAT), 60).days_until is None
+
+
+def test_cloudberry_ripens_before_bilberry() -> None:
+    start = date(2026, 1, 1)
+    days = make_days(start + timedelta(days=119), 120, tmean=17, rain=2)  # 12 Cd a day
+    series = Series(days, LAT)
+    assert compute("cloudberry", series, 44).score >= 90  # 540 Cd
+    assert compute("bilberry", series, 44).score == 0
+    assert compute("cloudberry", series, 79).score == 0  # 960 Cd, over
+
+
+def test_cloudberry_flowering_frost_is_severe() -> None:
+    start = date(2026, 1, 1)
+    days = make_days(start + timedelta(days=59), 60, tmean=17, rain=2)
+    days[6] = replace(days[6], ground_min=-3.0)  # 84 Cd, in flowering
+    days[8] = replace(days[8], ground_min=-3.0)
+    series = Series(days, LAT)
+    assert compute("cloudberry", series, 44).score <= 40
+
+
+def test_morels_only_in_spring() -> None:
+    spring = make_days(date(2026, 5, 10), 40, tmean=8, soil=12, rain=3)  # few degree days
+    series = Series(spring, LAT)
+    result = compute("morel", series, 39)
+    assert result.in_season
+    assert result.score >= 80
+    summer = Series(make_days(AUG, 240, tmean=14, soil=12, rain=3), LAT)
+    assert compute("morel", summer, 239).score == 0
+
+
+def test_milk_caps_like_cool_wet_autumn() -> None:
+    days = make_days(date(2026, 9, 15), 40, tmean=11, soil=11, rain=3.5)
+    series = Series(days, LAT)
+    assert compute("milk_cap", series, 39).score >= 90
+    dry = Series(make_days(date(2026, 9, 15), 40, tmean=11, soil=11, rain=0), LAT)
+    assert compute("milk_cap", dry, 39).score == 0
