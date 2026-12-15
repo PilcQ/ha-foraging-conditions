@@ -1,0 +1,175 @@
+"""Sensors for Foraging Conditions."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import UnitOfPrecipitationDepth, UnitOfTemperature
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import ATTRIBUTION, DOMAIN
+from .coordinator import ForagingConfigEntry, ForagingCoordinator, ForagingData
+
+PARALLEL_UPDATES = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class WeatherSensorDescription(SensorEntityDescription):
+    """A weather history sensor."""
+
+    value_fn: Callable[[ForagingData], float | int | None]
+
+
+WEATHER_SENSORS: tuple[WeatherSensorDescription, ...] = (
+    WeatherSensorDescription(
+        key="rain_7d",
+        translation_key="rain_7d",
+        device_class=SensorDeviceClass.PRECIPITATION,
+        native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda d: round(d.series.rain(d.today_index, 7), 1),
+    ),
+    WeatherSensorDescription(
+        key="rain_14d",
+        translation_key="rain_14d",
+        device_class=SensorDeviceClass.PRECIPITATION,
+        native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda d: round(d.series.rain(d.today_index, 14), 1),
+    ),
+    WeatherSensorDescription(
+        key="frost_nights_14d",
+        translation_key="frost_nights_14d",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.series.frost_nights(d.today_index, 14),
+    ),
+    WeatherSensorDescription(
+        key="soil_temp_7d",
+        translation_key="soil_temp_7d",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda d: (
+            round(v, 1) if (v := d.series.mean_soil(d.today_index, 7)) is not None else None
+        ),
+    ),
+    WeatherSensorDescription(
+        key="degree_days",
+        translation_key="degree_days",
+        native_unit_of_measurement="°Cd",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: round(d.series.degree_days(d.today_index)),
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ForagingConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up sensors from a config entry."""
+    coordinator = entry.runtime_data
+    entities: list[SensorEntity] = [
+        ForagingIndexSensor(coordinator, group) for group in coordinator.groups
+    ]
+    entities += [ForagingWeatherSensor(coordinator, desc) for desc in WEATHER_SENSORS]
+    async_add_entities(entities)
+
+
+class ForagingEntity(CoordinatorEntity[ForagingCoordinator]):
+    """Common base: one service device per configured location."""
+
+    _attr_has_entity_name = True
+    _attr_attribution = ATTRIBUTION
+
+    def __init__(self, coordinator: ForagingCoordinator, key: str) -> None:
+        super().__init__(coordinator)
+        entry = coordinator.config_entry
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+            manufacturer="Open-Meteo",
+            model="Foraging Conditions",
+            entry_type=DeviceEntryType.SERVICE,
+            configuration_url="https://open-meteo.com/",
+        )
+
+
+class ForagingIndexSensor(ForagingEntity, SensorEntity):
+    """0-100 index for one foraging group."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: ForagingCoordinator, group: str) -> None:
+        super().__init__(coordinator, f"index_{group}")
+        self._group = group
+        self._attr_translation_key = f"index_{group}"
+
+    @property
+    def native_value(self) -> int | None:
+        result = self.coordinator.data.indexes.get(self._group)
+        return result.score if result else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data
+        result = data.indexes.get(self._group)
+        if result is None:
+            return {}
+        attrs: dict[str, Any] = {
+            "in_season": result.in_season,
+            "experimental_location": not data.supported,
+        }
+        attrs.update({name: f.as_text() for name, f in result.factors.items()})
+        if result.notes:
+            attrs["notes"] = result.notes
+        return attrs
+
+
+class ForagingWeatherSensor(ForagingEntity, SensorEntity):
+    """Rain, frost, soil temperature and degree-day history."""
+
+    entity_description: WeatherSensorDescription
+
+    def __init__(
+        self, coordinator: ForagingCoordinator, description: WeatherSensorDescription
+    ) -> None:
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> float | int | None:
+        return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Daily history for charts (rain and ground minimum, last 14 days)."""
+        key = self.entity_description.key
+        if key not in ("rain_14d", "frost_nights_14d"):
+            return None
+        data = self.coordinator.data
+        days = data.series.window(data.today_index, 14)
+        if key == "rain_14d":
+            return {"daily": {d.day.isoformat(): round(d.precipitation, 1) for d in days}}
+        return {
+            "daily_ground_min": {
+                d.day.isoformat(): (round(d.ground_min, 1) if d.ground_min is not None else None)
+                for d in days
+            }
+        }

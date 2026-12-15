@@ -1,0 +1,13 @@
+{
+  "entity": {
+    "sensor": {
+      "index_chanterelle": { "default": "mdi:mushroom" },
+      "index_bolete": { "default": "mdi:mushroom-outline" },
+      "index_autumn_mushrooms": { "default": "mdi:leaf-maple" },
+      "index_bilberry": { "default": "mdi:fruit-grapes" },
+      "index_lingonberry": { "default": "mdi:fruit-cherries" },
+      "frost_nights_14d": { "default": "mdi:snowflake-thermometer" },
+      "degree_days": { "default": "mdi:sun-thermometer" }
+    }
+  }
+}

@@ -1,0 +1,105 @@
+# Foraging Conditions for Home Assistant
+
+[![Validate](https://github.com/PilcQ/ha-foraging-conditions/actions/workflows/validate.yml/badge.svg)](https://github.com/PilcQ/ha-foraging-conditions/actions/workflows/validate.yml)
+[![Tests](https://github.com/PilcQ/ha-foraging-conditions/actions/workflows/tests.yml/badge.svg)](https://github.com/PilcQ/ha-foraging-conditions/actions/workflows/tests.yml)
+[![Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-foraging-conditions&category=integration)
+[![Release](https://img.shields.io/github/v/release/PilcQ/ha-foraging-conditions)](https://github.com/PilcQ/ha-foraging-conditions/releases)
+[![License](https://img.shields.io/github/license/PilcQ/ha-foraging-conditions)](LICENSE)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.3%2B-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![Installations](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=installations&query=%24.foraging_conditions.total&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json)](https://analytics.home-assistant.io/)
+[![Last commit](https://img.shields.io/github/last-commit/PilcQ/ha-foraging-conditions)](https://github.com/PilcQ/ha-foraging-conditions/commits/main)
+[![Issues](https://img.shields.io/github/issues/PilcQ/ha-foraging-conditions)](https://github.com/PilcQ/ha-foraging-conditions/issues)
+[![Stars](https://img.shields.io/github/stars/PilcQ/ha-foraging-conditions?style=flat)](https://github.com/PilcQ/ha-foraging-conditions/stargazers)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
+
+How good are the conditions in the forest right now? This integration turns free weather data from [Open-Meteo](https://open-meteo.com/) into a **0–100 index** for mushroom and berry picking, plus rain, ground-frost and soil-temperature history. It works anywhere in the world with no API key.
+
+## Features
+
+- **Five foraging indexes (0–100):** chanterelle, bolete (porcini), autumn mushrooms (funnel chanterelle, hedgehog), bilberry / blueberry and lingonberry / cranberry.
+- **Explained scores:** every index shows what drives it as attributes, such as `rain_14d: 42.0 mm (1.00)` or `soil_temp_7d: 12.4 °C (0.90)`.
+- **Weather-driven seasons:** indexes drop to 0 out of season. The season comes from the weather (soil temperature, snow cover, growing degree days), so it works at any latitude without set dates.
+- **Ground frost, not air frost:** frost is read from the 0 cm ground temperature, which hits the forest floor before the 2 m air reading does.
+- **History sensors:** rain over 7 and 14 days, ground-frost nights over 14 days, 7-day soil temperature and growing degree days, with daily values as attributes for charts.
+- **Multiple forests:** add the integration once per place you forage.
+
+## Installation
+
+### Marketplace (recommended)
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-foraging-conditions&category=integration)
+
+1. Click the button above, or open **Settings → Marketplace** and search for **Foraging Conditions**.
+2. Install it and restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/foraging_conditions` into your Home Assistant `config/custom_components` folder and restart.
+
+## Configuration
+
+[![Add the integration to your Home Assistant.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=foraging_conditions)
+
+1. Go to **Settings → Devices & services → Add integration → Foraging Conditions**.
+2. Give it a name and drop the pin on your forest (it defaults to your home).
+3. Under **Configure**, choose which groups get an index sensor.
+
+## Sensors
+
+| Sensor | Unit | Description |
+| --- | --- | --- |
+| Chanterelle index | 0–100 | 14-day rain, 7-day soil temperature, dry spell, ground frost |
+| Bolete index | 0–100 | 26-day rain, 20-day air temperature, dry spell, frost; bonus after a cold-shock trigger |
+| Autumn mushroom index | 0–100 | 14-day rain, cool 20-day air temperature, tolerant of light frost |
+| Bilberry index | 0–100 | Ripeness from growing degree days, rain, heat; capped after frost at flowering |
+| Lingonberry index | 0–100 | Ripeness from growing degree days until snow; frost at flowering caps it, first autumn frost adds a bonus |
+| Rain last 7 / 14 days | mm | Sum of daily precipitation |
+| Ground frost nights last 14 days | nights | Nights with ground temperature below −2 °C |
+| Soil temperature 7-day mean | °C | Mean temperature at 6 cm depth |
+| Growing degree days | °Cd | Sum of (daily mean − 5 °C) since 1 January (1 July in the southern hemisphere) |
+
+Data refreshes every 3 hours.
+
+## How the score works
+
+Each index multiplies a season gate (0 or 1) by a weighted sum of factor scores. Each factor is scored 0–1: 0 below a minimum, 1 across an ideal band, and back to 0 above a maximum. For mushrooms, the weaker of rain and warmth also caps the total, so a warm but dry week stays near 0. Frost and late spring frost lower the cap.
+
+The thresholds come from published studies where they exist: porcini rain and temperature windows from a decade of monitoring in German beech forest, and berry ripening degree days from Swedish phenology data. Chanterelle and autumn-mushroom thresholds are starting values from foraging practice and will be tuned with real seasons.
+
+The models are built for temperate and boreal forest (35–70° latitude). Outside that band the sensors still work, but the `experimental_location` attribute is `true`.
+
+> The index is a guide, not a guarantee. Always identify mushrooms with certainty before eating them.
+
+## Example dashboard card
+
+```yaml
+type: entities
+title: Foraging conditions
+entities:
+  - sensor.foraging_conditions_chanterelle_index
+  - sensor.foraging_conditions_bolete_index
+  - sensor.foraging_conditions_bilberry_index
+  - sensor.foraging_conditions_rain_last_14_days
+  - sensor.foraging_conditions_ground_frost_nights_last_14_days
+```
+
+## Roadmap
+
+- Best foraging day of the coming week, per group
+- Next mushroom flush countdown after heavy rain
+- Lovelace card
+- FMI as an alternative data source in Finland
+- More groups (cloudberry, morels, milk caps) and translations
+
+## Contributing
+
+Issues and pull requests are welcome. Good bug reports include your approximate location (latitude to one decimal is plenty) and what you found in the forest compared to the index.
+
+## Support
+
+If this integration helps you find a basket full of chanterelles, you can support its development:
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
+
+- Questions and bugs: [GitHub issues](https://github.com/PilcQ/ha-foraging-conditions/issues)
+- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)

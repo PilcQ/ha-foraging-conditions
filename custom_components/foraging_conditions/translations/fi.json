@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Foraging Conditions",
+        "description": "Valitse metsä, jossa keräilet. Säätiedot tulevat Open-Meteosta eikä API-avainta tarvita.",
+        "data": {
+          "name": "Nimi",
+          "location": "Metsän sijainti"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Tämä sijainti on jo määritetty."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Keräilyryhmät",
+        "description": "Valitse, mille sieni- ja marjaryhmille luodaan indeksianturi.",
+        "data": {
+          "groups": "Ryhmät"
+        }
+      }
+    }
+  },
+  "selector": {
+    "groups": {
+      "options": {
+        "chanterelle": "Kantarelli",
+        "bolete": "Tatit (herkkutatti)",
+        "autumn_mushrooms": "Syyssienet (suppilovahvero, vaaleaorakas)",
+        "bilberry": "Mustikka",
+        "lingonberry": "Puolukka / karpalo"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "index_chanterelle": { "name": "Kantarelli-indeksi" },
+      "index_bolete": { "name": "Tatti-indeksi" },
+      "index_autumn_mushrooms": { "name": "Syyssieni-indeksi" },
+      "index_bilberry": { "name": "Mustikka-indeksi" },
+      "index_lingonberry": { "name": "Puolukka-indeksi" },
+      "rain_7d": { "name": "Sade 7 vrk" },
+      "rain_14d": { "name": "Sade 14 vrk" },
+      "frost_nights_14d": { "name": "Maanpinnan hallaöitä 14 vrk" },
+      "soil_temp_7d": { "name": "Maan lämpötila 7 vrk keskiarvo" },
+      "degree_days": { "name": "Lämpösumma" }
+    }
+  }
+}

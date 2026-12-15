@@ -1,0 +1,12 @@
+{
+  "domain": "foraging_conditions",
+  "name": "Foraging Conditions",
+  "codeowners": ["@PilcQ"],
+  "config_flow": true,
+  "documentation": "https://github.com/PilcQ/ha-foraging-conditions",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/PilcQ/ha-foraging-conditions/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

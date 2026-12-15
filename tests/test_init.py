@@ -1,0 +1,124 @@
+"""Integration tests: config flow, setup and sensors."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant import config_entries
+from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.util import dt as dt_util
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.foraging_conditions.const import (
+    ALL_GROUPS,
+    ARCHIVE_URL,
+    CONF_GROUPS,
+    DOMAIN,
+    FORECAST_URL,
+)
+
+from .conftest import archive_payload, forecast_payload
+
+TODAY = date(2026, 8, 20)
+
+
+@pytest.fixture
+def frozen(freezer: FrozenDateTimeFactory, hass: HomeAssistant) -> None:
+    freezer.move_to(datetime(2026, 8, 20, 12, 0, tzinfo=dt_util.UTC))
+
+
+@pytest.fixture
+def mock_api(aioclient_mock: AiohttpClientMocker) -> AiohttpClientMocker:
+    aioclient_mock.get(FORECAST_URL, json=forecast_payload(TODAY, rain=3.5))
+    first = TODAY - timedelta(days=92)
+    aioclient_mock.get(
+        ARCHIVE_URL, json=archive_payload(date(2026, 1, 1), first - timedelta(days=1))
+    )
+    return aioclient_mock
+
+
+async def test_user_flow(hass: HomeAssistant, frozen, mock_api) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_NAME: "Home forest", CONF_LOCATION: {CONF_LATITUDE: 62.0, CONF_LONGITUDE: 25.7}},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Home forest"
+    assert result["data"] == {CONF_LATITUDE: 62.0, CONF_LONGITUDE: 25.7}
+    assert result["options"][CONF_GROUPS] == ALL_GROUPS
+    await hass.async_block_till_done()
+
+    # Same spot again is refused.
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_NAME: "Dup", CONF_LOCATION: {CONF_LATITUDE: 62.0, CONF_LONGITUDE: 25.7}},
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def _setup(hass: HomeAssistant, options: dict | None = None) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Forest",
+        data={CONF_LATITUDE: 62.0, CONF_LONGITUDE: 25.7},
+        options=options or {CONF_GROUPS: ALL_GROUPS},
+        unique_id="62.000_25.700",
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_sensors(hass: HomeAssistant, frozen, mock_api) -> None:
+    await _setup(hass)
+
+    chanterelle = hass.states.get("sensor.forest_chanterelle_index")
+    assert chanterelle is not None
+    assert int(chanterelle.state) >= 90
+    assert chanterelle.attributes["in_season"] is True
+    assert "rain_14d" in chanterelle.attributes
+
+    rain = hass.states.get("sensor.forest_rain_last_14_days")
+    assert float(rain.state) == pytest.approx(49.0)
+    assert len(rain.attributes["daily"]) == 14
+
+    # 14 C mean all season = 9 Cd per day since 1 January.
+    dd = hass.states.get("sensor.forest_growing_degree_days")
+    assert int(dd.state) == (TODAY - date(2026, 1, 1)).days * 9 + 9
+
+    assert hass.states.get("sensor.forest_ground_frost_nights_last_14_days").state == "0"
+
+
+async def test_options_limit_groups(hass: HomeAssistant, frozen, mock_api) -> None:
+    entry = await _setup(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_GROUPS: ["bilberry"]}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options[CONF_GROUPS] == ["bilberry"]
+
+
+async def test_api_failure_retries_setup(
+    hass: HomeAssistant, frozen, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(FORECAST_URL, status=500)
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_LATITUDE: 62.0, CONF_LONGITUDE: 25.7})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is config_entries.ConfigEntryState.SETUP_RETRY
