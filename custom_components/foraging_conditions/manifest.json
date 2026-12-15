@@ -1,6 +1,9 @@
 {
   "domain": "foraging_conditions",
   "name": "Foraging Conditions",
+  "after_dependencies": [
+    "frontend"
+  ],
   "categories": [
     "weather_alerts.forecasts",
     "garden_plants"
@@ -9,9 +12,6 @@
     "@PilcQ"
   ],
   "config_flow": true,
-  "after_dependencies": [
-    "frontend"
-  ],
   "dependencies": [
     "http"
   ],
