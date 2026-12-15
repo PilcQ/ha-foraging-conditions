@@ -1,0 +1,26 @@
+name: Live API check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "custom_components/**"
+      - "scripts/live_check.py"
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Open-Meteo live check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install aiohttp
+      - run: python scripts/live_check.py
