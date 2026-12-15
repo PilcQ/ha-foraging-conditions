@@ -78,7 +78,15 @@ The models are built for temperate and boreal forest (35–70° latitude). Outsi
 
 > The index is a guide, not a guarantee. Always identify mushrooms with certainty before eating them. True morels share their season with false morels (*Gyromitra*), which are poisonous.
 
-## Example dashboard card
+## Dashboard card
+
+The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card) shows every index, the best days, the flush countdown and a 14-day rain and frost history in one card. It finds the sensors by itself:
+
+```yaml
+type: custom:foraging-conditions-card
+```
+
+Without the card, a plain entities card works too:
 
 ```yaml
 type: entities
@@ -95,7 +103,6 @@ entities:
 
 ## Roadmap
 
-- Lovelace card
 - FMI as an alternative data source in Finland
 
 ## Contributing
