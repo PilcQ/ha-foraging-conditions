@@ -16,6 +16,8 @@ How good are the conditions in the forest right now? This integration turns free
 
 <p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/card.png" alt="Foraging Conditions card" width="420"></p>
 
+> 🇫🇮 **Suomeksi:** Sieni- ja marjakeli Home Assistantiin. Integraatio laskee 0–100-indeksin kantarelleille, herkkutateille, suppilovahveroille, rouskuille, korvasienille, mustikalle, puolukalle ja hillalle. Suomessa se käyttää Ilmatieteen laitoksen (FMI) havaintoja, muualla Open-Meteoa. Käyttöliittymä on suomeksi.
+
 ## Features
 
 - **Eight foraging indexes (0–100):** chanterelle, bolete (porcini), autumn mushrooms (funnel chanterelle, hedgehog), milk caps, spring morels, bilberry / blueberry, lingonberry / cranberry and cloudberry.
