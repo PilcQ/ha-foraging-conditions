@@ -14,6 +14,8 @@
 
 How good are the conditions in the forest right now? This integration turns free weather data from [Open-Meteo](https://open-meteo.com/) into a **0–100 index** for mushroom and berry picking, plus rain, ground-frost and soil-temperature history. It works anywhere in the world with no API key.
 
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/card.png" alt="Foraging Conditions card" width="420"></p>
+
 ## Features
 
 - **Eight foraging indexes (0–100):** chanterelle, bolete (porcini), autumn mushrooms (funnel chanterelle, hedgehog), milk caps, spring morels, bilberry / blueberry, lingonberry / cranberry and cloudberry.
@@ -86,6 +88,8 @@ The models are built for temperate and boreal forest (35–70° latitude). Outsi
 > The index is a guide, not a guarantee. Always identify mushrooms with certainty before eating them. True morels share their season with false morels (*Gyromitra*), which are poisonous.
 
 ## Dashboard card
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/card.png" alt="Foraging Conditions card" width="420"></p>
 
 The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card) **comes bundled with the integration** and is registered in your dashboards automatically. No separate install and no resource to add. Just add it to a dashboard: search the card picker for **Foraging Conditions**, or use:
 
