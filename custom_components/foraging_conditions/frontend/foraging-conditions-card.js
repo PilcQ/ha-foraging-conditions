@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.2.1";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [

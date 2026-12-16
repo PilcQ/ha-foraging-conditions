@@ -1,5 +1,7 @@
 {
   "name": "Foraging Conditions",
+  "filename": "foraging_conditions.zip",
+  "zip_release": true,
   "homeassistant": "2025.3.0",
   "render_readme": true
 }
