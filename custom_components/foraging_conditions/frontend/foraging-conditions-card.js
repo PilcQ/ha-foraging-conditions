@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.2.1";
+const CARD_VERSION = "0.3.0";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -38,10 +38,77 @@ export const ICON_SVG = {
   cloudberry: `<svg viewBox="0 0 24 24"><path d="M12 20.5 6.5 22l2.2-3.6L4.5 17l4.6-.6m2.9 4.1 5.5 1.5-2.2-3.6 4.2-1.4-4.6-.6" fill="#4C8A3A"/><g fill="#EE9A2A" stroke="#C9741A" stroke-width=".5"><circle cx="12" cy="5.5" r="2.4"/><circle cx="9.3" cy="8.5" r="2.4"/><circle cx="14.7" cy="8.5" r="2.4"/><circle cx="7.4" cy="12" r="2.4"/><circle cx="12" cy="11" r="2.4"/><circle cx="16.6" cy="12" r="2.4"/><circle cx="9.6" cy="15.2" r="2.4"/><circle cx="14.4" cy="15.2" r="2.4"/></g><g fill="#FFD27A" opacity=".8"><circle cx="11.3" cy="4.8" r=".6"/><circle cx="8.6" cy="7.8" r=".6"/><circle cx="11.3" cy="10.3" r=".6"/></g></svg>`,
 };
 
+// Off-season scenes, shown when every group is out of season and hidden.
+// The scene follows the local weather, so it fits anywhere in the world.
+const SPRUCE = "M52 96 36 96 46 80 39 80 48 66 42 66 52 48 62 66 56 66 65 80 58 80 68 96Z";
+const SPRUCE_SNOW =
+  "M52 48 46 59 52 56 58 59ZM42 66 48 70 52 66 56 70 62 66 59 66 52 60 45 66ZM39 80 46 84 52 80 58 84 65 80 60 79 52 74 44 79Z";
+const SCENES = {
+  // Frost and snow: dusk, moon, snowy spruces.
+  winter: { sky: ["#1B2A4A", "#4A6A96"], hill: "#DDE7F2", front: "#F4F8FC", tree: "#1F4A3A",
+            snow: true, moon: true, stars: true },
+  // Cool and wet, no frost: grey sky, dark spruces, brown forest floor.
+  rest: { sky: ["#7D8A99", "#B9C3CC"], hill: "#6E7F5A", front: "#7A5C3E", tree: "#2D4F3C",
+          rain: true },
+  // Hot and dry: pale sky, sun, dry grass.
+  dry: { sky: ["#8EC5E8", "#F2E2B6"], hill: "#C9B26B", front: "#D8C07A", tree: "#3F5E36",
+         sun: true },
+};
+
+export function sceneKind(frostNights, soilTemp) {
+  const frost = Number(frostNights);
+  const soil = Number(soilTemp);
+  if ((Number.isFinite(frost) && frost >= 3) || (Number.isFinite(soil) && soil < 2)) return "winter";
+  if (Number.isFinite(soil) && soil >= 16) return "dry";
+  return "rest";
+}
+
+export function offSeasonSvg(kind) {
+  const c = SCENES[kind] || SCENES.rest;
+  const tree = (x, y, k, shade) =>
+    `<g transform="translate(${x} ${y}) scale(${k})"><path d="${SPRUCE}" fill="${shade || c.tree}"/>` +
+    (c.snow ? `<path d="${SPRUCE_SNOW}" fill="#F4F8FC"/>` : "") +
+    `<rect x="50" y="96" width="4" height="6" fill="#4A3426"/></g>`;
+  const stars = c.stars
+    ? `<g fill="#fff" opacity=".85">${[[40, 18], [96, 30], [150, 14], [205, 34], [300, 50], [20, 52], [120, 56]]
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1"/>`).join("")}</g>`
+    : "";
+  const moon = c.moon
+    ? `<circle cx="262" cy="26" r="11" fill="#F3EFD8"/><circle cx="267" cy="22" r="10" fill="${c.sky[0]}"/>`
+    : "";
+  const sun = c.sun
+    ? `<circle cx="262" cy="28" r="14" fill="#FFD54F"/><circle cx="262" cy="28" r="22" fill="#FFD54F" opacity=".25"/>`
+    : "";
+  const rain = c.rain
+    ? `<g stroke="#E3EAF0" stroke-width="1" opacity=".6">${[20, 60, 100, 140, 180, 220, 260, 300]
+        .map((x, i) => `<path d="M${x} ${10 + (i % 3) * 12}l-4 10"/>`).join("")}</g>`
+    : "";
+  const grass = kind === "dry"
+    ? `<g stroke="#A88B3E" stroke-width="1">${[30, 85, 130, 190, 245, 290]
+        .map((x) => `<path d="M${x} 108l-2-7M${x + 3} 108l1-8M${x + 6} 108l3-6"/>`).join("")}</g>`
+    : "";
+  const shroom = `<g transform="translate(168 86)"><path d="M3 10 2.6 4h4.8L7 10Z" fill="#C9A23A"/>` +
+    `<path d="M-3 5Q5 -1 13 5Q5 7-3 5Z" fill="#E9A21A"/>` +
+    (c.snow ? `<path d="M-3.5 4.6Q5 -3 13.5 4.6Q5 1.5-3.5 4.6Z" fill="#fff"/>` : "") + `</g>`;
+  return `<svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true">
+<defs><linearGradient id="fcsky-${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.sky[0]}"/><stop offset="1" stop-color="${c.sky[1]}"/></linearGradient></defs>
+<rect width="320" height="120" fill="url(#fcsky-${kind})"/>${stars}${moon}${sun}${rain}
+<path d="M0 92Q80 78 160 88T320 84V120H0Z" fill="${c.hill}"/>
+${tree(150, 10, 0.65)}${tree(58, 6, 0.8)}${tree(0, 0, 1)}${tree(200, -8, 1.1)}${shroom}
+<path d="M0 104Q90 96 180 102T320 100V120H0Z" fill="${c.front}"/>${grass}
+</svg>`;
+}
+
 const STRINGS = {
   en: {
     title: "Foraging conditions",
     out_of_season: "Out of season",
+    off_title: "All groups are out of season",
+    off_rest: "The forest is resting. Next up: {next}.",
+    off_winter: "Frost and snow in the forest. Next up: {next}.",
+    off_dry: "Too warm and dry for now. Mushrooms return after the next rains.",
+    next_spring: "morels in spring",
+    next_summer: "chanterelles and berries in summer",
     best: "Best",
     today: "today",
     flush_now: "Mushroom flush now",
@@ -65,6 +132,12 @@ const STRINGS = {
   fi: {
     title: "Keräilyolosuhteet",
     out_of_season: "Ei kautta",
+    off_title: "Kaikki lajit ovat kauden ulkopuolella",
+    off_rest: "Metsä lepää. Seuraavaksi: {next}.",
+    off_winter: "Metsässä on routaa ja lunta. Seuraavaksi: {next}.",
+    off_dry: "Liian lämmintä ja kuivaa. Sienet palaavat seuraavien sateiden jälkeen.",
+    next_spring: "korvasienet keväällä",
+    next_summer: "kantarellit ja marjat kesällä",
     best: "Paras",
     today: "tänään",
     flush_now: "Sienisato nyt",
@@ -88,6 +161,12 @@ const STRINGS = {
   sv: {
     title: "Plockförhållanden",
     out_of_season: "Utanför säsong",
+    off_title: "Alla grupper är utanför säsong",
+    off_rest: "Skogen vilar. Härnäst: {next}.",
+    off_winter: "Frost och snö i skogen. Härnäst: {next}.",
+    off_dry: "För varmt och torrt just nu. Svampen kommer tillbaka efter nästa regn.",
+    next_spring: "murklor på våren",
+    next_summer: "kantareller och bär på sommaren",
     best: "Bäst",
     today: "i dag",
     flush_now: "Svampskörd nu",
@@ -111,6 +190,12 @@ const STRINGS = {
   de: {
     title: "Sammelbedingungen",
     out_of_season: "Keine Saison",
+    off_title: "Alle Gruppen haben keine Saison",
+    off_rest: "Der Wald ruht. Als Nächstes: {next}.",
+    off_winter: "Frost und Schnee im Wald. Als Nächstes: {next}.",
+    off_dry: "Zu warm und trocken. Pilze kommen nach dem nächsten Regen zurück.",
+    next_spring: "Morcheln im Frühling",
+    next_summer: "Pfifferlinge und Beeren im Sommer",
     best: "Bester Tag",
     today: "heute",
     flush_now: "Pilzschub jetzt",
@@ -231,6 +316,11 @@ const STYLE = `
           min-height: 1px; }
   .frost { font-size: 9px; height: 11px; line-height: 11px; color: #4fc3f7; }
   .empty { color: var(--secondary-text-color); }
+  .offseason { border-radius: 12px; overflow: hidden; margin: 4px 0; }
+  .offseason svg { display: block; width: 100%; height: 120px; }
+  .offseason.msg { padding: 10px 2px 2px; }
+  .offseason.msg b { display: block; font-weight: 500; }
+  .offseason.msg span { font-size: 0.85em; color: var(--secondary-text-color); }
 `;
 
 class ForagingConditionsCard extends HTMLElement {
@@ -318,6 +408,20 @@ class ForagingConditionsCard extends HTMLElement {
       })
       .join("");
 
+    let body = rows;
+    const shown = wanted.filter((g) => ents.index[g]);
+    if (!rows.trim() && shown.length) {
+      // Everything is hidden as out of season: show a winter scene instead of an empty card.
+      const kind = sceneKind(
+        this._state(ents.frost_nights_14d)?.state,
+        this._state(ents.soil_temp_7d)?.state,
+      );
+      const next = t(lang, shown.includes("morel") ? "next_spring" : "next_summer");
+      body = `<div class="offseason scene-${kind}">${offSeasonSvg(kind)}</div>
+        <div class="offseason msg"><b>${esc(t(lang, "off_title"))}</b>
+        <span>${esc(t(lang, `off_${kind}`, { next }))}</span></div>`;
+    }
+
     const flush = this._state(ents.flush);
     const flushOn = flush && Number(flush.state) >= 0 && Number(flush.state) <= 3;
     const rain = this._state(ents.rain_14d);
@@ -359,7 +463,7 @@ class ForagingConditionsCard extends HTMLElement {
           ${flush ? `<div class="chip ${flushOn ? "on" : ""}" data-entity="${esc(ents.flush)}">${esc(flushText(lang, flush.state))}</div>` : ""}
         </div>
         <div class="stats">${stats}</div>
-        ${rows}
+        ${body}
         ${history}
       </ha-card>`;
 
@@ -387,12 +491,40 @@ const EDITOR_SCHEMA = [
 ];
 
 const EDITOR_LABELS = {
-  device_id: "Forest (device)",
-  title: "Title",
-  groups: "Groups to show (empty = all)",
-  show_history: "Show rain and frost history",
-  hide_out_of_season: "Hide groups that are out of season",
+  en: {
+    device_id: "Forest (device)",
+    title: "Title",
+    groups: "Groups to show (empty = all)",
+    show_history: "Show rain and frost history",
+    hide_out_of_season: "Hide groups that are out of season",
+  },
+  fi: {
+    device_id: "Metsä (laite)",
+    title: "Otsikko",
+    groups: "Näytettävät lajit (tyhjä = kaikki)",
+    show_history: "Näytä sade- ja hallahistoria",
+    hide_out_of_season: "Piilota lajit, joiden kausi ei ole käynnissä",
+  },
+  sv: {
+    device_id: "Skog (enhet)",
+    title: "Rubrik",
+    groups: "Grupper att visa (tom = alla)",
+    show_history: "Visa regn- och frosthistorik",
+    hide_out_of_season: "Dölj grupper som är utanför säsong",
+  },
+  de: {
+    device_id: "Wald (Gerät)",
+    title: "Titel",
+    groups: "Angezeigte Gruppen (leer = alle)",
+    show_history: "Regen- und Frostverlauf anzeigen",
+    hide_out_of_season: "Gruppen ohne Saison ausblenden",
+  },
 };
+
+export function editorLabel(lang, name) {
+  const base = (lang || "en").split("-")[0];
+  return EDITOR_LABELS[base]?.[name] || EDITOR_LABELS.en[name] || name;
+}
 
 class ForagingConditionsCardEditor extends HTMLElement {
   setConfig(config) {
@@ -409,7 +541,8 @@ class ForagingConditionsCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      this._form.computeLabel = (s) => EDITOR_LABELS[s.name] || s.name;
+      this._form.computeLabel = (s) =>
+        editorLabel(this._hass?.locale?.language || this._hass?.language, s.name);
       this._form.addEventListener("value-changed", (ev) => {
         this.dispatchEvent(
           new CustomEvent("config-changed", {
