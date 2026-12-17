@@ -91,8 +91,6 @@ The models are built for temperate and boreal forest (35–70° latitude). Outsi
 
 ## Dashboard card
 
-<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/card.png" alt="Foraging Conditions card" width="420"></p>
-
 The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card) **comes bundled with the integration** and is registered in your dashboards automatically. No separate install and no resource to add. Just add it to a dashboard: search the card picker for **Foraging Conditions**, or use:
 
 ```yaml
@@ -100,6 +98,10 @@ type: custom:foraging-conditions-card
 ```
 
 It shows every index, the best days, the flush countdown and a 14-day rain and frost history, and it finds the sensors by itself. If your browser shows an old card after an update, reload the page.
+
+Turn on **Hide groups that are out of season** in the card settings to save space. When nothing is in season, the card shows a scene that matches your local weather instead of an empty list:
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/off-season-scenes.png" alt="Off-season scenes: frost and snow, cool and wet, hot and dry" width="760"></p>
 
 Without the card, a plain entities card works too:
 
