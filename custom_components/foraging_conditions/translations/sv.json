@@ -7,11 +7,28 @@
         "data": {
           "name": "Namn",
           "location": "Skogens plats"
+        },
+        "data_description": {
+          "name": "Till exempel Hemskogen. Sensorernas namn börjar med detta.",
+          "location": "Flytta nålen till skogen. Vädret hämtas för denna punkt."
+        }
+      },
+      "reconfigure": {
+        "title": "Redigera skogen",
+        "description": "Ändra namnet eller flytta nålen. Entitets-ID:n och historik behålls.",
+        "data": {
+          "name": "Namn",
+          "location": "Skogens plats"
+        },
+        "data_description": {
+          "name": "Till exempel Hemskogen. Sensorernas namn börjar med detta.",
+          "location": "Flytta nålen till skogen. Vädret hämtas för denna punkt."
         }
       }
     },
     "abort": {
-      "already_configured": "Den här platsen är redan konfigurerad."
+      "already_configured": "Den här platsen är redan konfigurerad.",
+      "reconfigure_successful": "Skogen uppdaterades."
     }
   },
   "options": {
@@ -22,6 +39,10 @@
         "data": {
           "groups": "Grupper",
           "data_source": "Källa för väderdata"
+        },
+        "data_description": {
+          "groups": "Endast valda grupper får ett index och en sensor för bästa dag.",
+          "data_source": "Automatisk passar de flesta. I Finland används Meteorologiska institutets närmaste stationer."
         }
       }
     }

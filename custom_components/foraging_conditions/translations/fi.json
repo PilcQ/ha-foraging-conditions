@@ -7,11 +7,28 @@
         "data": {
           "name": "Nimi",
           "location": "Metsän sijainti"
+        },
+        "data_description": {
+          "name": "Esimerkiksi Kotimetsä. Anturien nimet alkavat tällä.",
+          "location": "Siirrä nasta metsään. Säätiedot haetaan tähän pisteeseen."
+        }
+      },
+      "reconfigure": {
+        "title": "Muokkaa metsää",
+        "description": "Vaihda nimi tai siirrä nastaa. Entiteettien id:t ja historia säilyvät.",
+        "data": {
+          "name": "Nimi",
+          "location": "Metsän sijainti"
+        },
+        "data_description": {
+          "name": "Esimerkiksi Kotimetsä. Anturien nimet alkavat tällä.",
+          "location": "Siirrä nasta metsään. Säätiedot haetaan tähän pisteeseen."
         }
       }
     },
     "abort": {
-      "already_configured": "Tämä sijainti on jo määritetty."
+      "already_configured": "Tämä sijainti on jo määritetty.",
+      "reconfigure_successful": "Metsä päivitettiin."
     }
   },
   "options": {
@@ -22,6 +39,10 @@
         "data": {
           "groups": "Ryhmät",
           "data_source": "Säätietojen lähde"
+        },
+        "data_description": {
+          "groups": "Vain valituille ryhmille luodaan indeksi ja parhaan päivän anturi.",
+          "data_source": "Automaattinen sopii useimmille. Suomessa se käyttää lähimpiä Ilmatieteen laitoksen asemia."
         }
       }
     }

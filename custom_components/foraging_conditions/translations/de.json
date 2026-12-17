@@ -7,11 +7,28 @@
         "data": {
           "name": "Name",
           "location": "Standort des Waldes"
+        },
+        "data_description": {
+          "name": "Zum Beispiel Heimatwald. Die Namen der Sensoren beginnen damit.",
+          "location": "Verschiebe die Markierung in den Wald. Das Wetter wird für diesen Punkt abgerufen."
+        }
+      },
+      "reconfigure": {
+        "title": "Wald bearbeiten",
+        "description": "Ändere den Namen oder verschiebe die Markierung. Entitäts-IDs und Verlauf bleiben erhalten.",
+        "data": {
+          "name": "Name",
+          "location": "Standort des Waldes"
+        },
+        "data_description": {
+          "name": "Zum Beispiel Heimatwald. Die Namen der Sensoren beginnen damit.",
+          "location": "Verschiebe die Markierung in den Wald. Das Wetter wird für diesen Punkt abgerufen."
         }
       }
     },
     "abort": {
-      "already_configured": "Dieser Standort ist bereits eingerichtet."
+      "already_configured": "Dieser Standort ist bereits eingerichtet.",
+      "reconfigure_successful": "Der Wald wurde aktualisiert."
     }
   },
   "options": {
@@ -22,6 +39,10 @@
         "data": {
           "groups": "Gruppen",
           "data_source": "Wetterdatenquelle"
+        },
+        "data_description": {
+          "groups": "Nur die gewählten Gruppen erhalten einen Index und einen Sensor für den besten Tag.",
+          "data_source": "Automatisch passt für die meisten. In Finnland werden die nächsten Stationen des Finnischen Meteorologischen Instituts genutzt."
         }
       }
     }

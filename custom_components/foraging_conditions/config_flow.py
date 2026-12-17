@@ -28,6 +28,18 @@ from .const import (
 from .coordinator import ForagingConfigEntry
 
 
+def _location_schema(name: str, latitude: float, longitude: float) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_NAME, default=name): TextSelector(),
+            vol.Required(
+                CONF_LOCATION,
+                default={CONF_LATITUDE: latitude, CONF_LONGITUDE: longitude},
+            ): LocationSelector(),
+        }
+    )
+
+
 class ForagingConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Foraging Conditions."""
 
@@ -46,19 +58,38 @@ class ForagingConfigFlow(ConfigFlow, domain=DOMAIN):
                 options={CONF_GROUPS: list(ALL_GROUPS)},
             )
 
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_NAME, default=DEFAULT_NAME): TextSelector(),
-                vol.Required(
-                    CONF_LOCATION,
-                    default={
-                        CONF_LATITUDE: self.hass.config.latitude,
-                        CONF_LONGITUDE: self.hass.config.longitude,
-                    },
-                ): LocationSelector(),
-            }
+        schema = _location_schema(
+            DEFAULT_NAME, self.hass.config.latitude, self.hass.config.longitude
         )
         return self.async_show_form(step_id="user", data_schema=schema)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Rename a forest or move its pin. Entities keep their ids and history."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            lat = float(user_input[CONF_LOCATION][CONF_LATITUDE])
+            lon = float(user_input[CONF_LOCATION][CONF_LONGITUDE])
+            unique_id = f"{lat:.3f}_{lon:.3f}"
+            await self.async_set_unique_id(unique_id)
+            if unique_id != entry.unique_id:
+                self._abort_if_unique_id_configured()
+            self.hass.config_entries.async_update_entry(
+                entry,
+                title=user_input[CONF_NAME],
+                unique_id=unique_id,
+                data={CONF_LATITUDE: lat, CONF_LONGITUDE: lon},
+            )
+            # A loaded entry reloads through its update listener.
+            if not entry.update_listeners:
+                self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            return self.async_abort(reason="reconfigure_successful")
+
+        schema = _location_schema(
+            entry.title, entry.data[CONF_LATITUDE], entry.data[CONF_LONGITUDE]
+        )
+        return self.async_show_form(step_id="reconfigure", data_schema=schema)
 
     @staticmethod
     @callback
