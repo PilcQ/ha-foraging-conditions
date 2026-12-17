@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+import json
+from pathlib import Path
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant import config_entries
@@ -21,6 +23,7 @@ from custom_components.foraging_conditions.const import (
     DOMAIN,
     FORECAST_URL,
 )
+from custom_components.foraging_conditions.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import archive_payload, fmi_xml, forecast_payload
 
@@ -175,3 +178,62 @@ async def test_card_is_served_and_registered(
     resp = await client.get(CARD_URL)
     assert resp.status == 200
     assert "foraging-conditions-card" in await resp.text()
+
+
+async def test_reconfigure_renames_and_moves(hass: HomeAssistant, frozen, mock_api) -> None:
+    entry = await _setup(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["step_id"] == "reconfigure"
+    # Outside Finland, so the FMI stations are no longer used.
+    place = {CONF_LATITUDE: 52.5, CONF_LONGITUDE: 13.4}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_NAME: "New forest", CONF_LOCATION: place}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+    assert entry.title == "New forest"
+    assert entry.unique_id == "52.500_13.400"
+    assert entry.data == place
+    assert entry.options[CONF_GROUPS] == ALL_GROUPS
+    index = hass.states.get("sensor.forest_chanterelle_index")  # the entity id stays
+    assert index.attributes["data_source"] == "open_meteo"
+
+
+async def test_reconfigure_place_taken(hass: HomeAssistant, frozen, mock_api) -> None:
+    entry = await _setup(hass)
+    MockConfigEntry(domain=DOMAIN, unique_id="52.500_13.400").add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_NAME: "Forest", CONF_LOCATION: {CONF_LATITUDE: 52.5, CONF_LONGITUDE: 13.4}},
+    )
+    assert result["reason"] == "already_configured"
+    assert entry.data[CONF_LATITUDE] == 62.0
+
+
+async def test_diagnostics_hide_location(hass: HomeAssistant, frozen, mock_api) -> None:
+    entry = await _setup(hass)
+    entry.runtime_data.last_exception = ValueError("latitude=62.0")
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["indexes"]["chanterelle"]["in_season"] is True
+    assert diag["fmi_used"] is True
+    assert diag["last_error_type"] == "ValueError"
+    assert diag["today"] == TODAY.isoformat()
+    text = json.dumps(diag)
+    assert "latitude=" not in text and "distance" not in text and "25.7" not in text
+
+
+def test_translations_have_the_same_keys() -> None:
+    """Every language has every text."""
+
+    def keys(value, prefix=""):
+        if not isinstance(value, dict):
+            return {prefix}
+        return {k for name, item in value.items() for k in keys(item, f"{prefix}.{name}")}
+
+    folder = Path(__file__).parent.parent / "custom_components" / DOMAIN / "translations"
+    texts = {p.stem: keys(json.loads(p.read_text(encoding="utf-8"))) for p in folder.glob("*.json")}
+    assert len(texts) >= 2
+    assert all(found == texts["en"] for found in texts.values())

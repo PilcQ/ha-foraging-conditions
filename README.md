@@ -56,6 +56,8 @@ Copy `custom_components/foraging_conditions` into your Home Assistant `config/cu
    - **Open-Meteo only**.
    - **FMI stations + Open-Meteo**: also works near the border, if an FMI station is within 60 km.
 
+To rename a forest or move its pin, choose **Reconfigure** from its menu (⋮). Entity IDs and history stay the same.
+
 The `rain_14d` sensor shows the distance to the nearest FMI station for each measurement in its `fmi_station_distance_km` attribute.
 
 ## Sensors
@@ -117,6 +119,26 @@ entities:
   - sensor.foraging_conditions_rain_last_14_days
   - sensor.foraging_conditions_ground_frost_nights_last_14_days
 ```
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| Every index is 0 | The groups are out of season. This is normal in winter: see the `in_season` attribute. |
+| An index seems wrong | Its attributes show what drives it. Check that the pin is in the right forest. |
+| Degree days are too low | The weather archive did not answer. It is tried again at the next update, every 3 hours. |
+| No FMI measurements in Finland | Check the data source under **Configure**. Stations must be within 60 km; otherwise Open-Meteo is used. |
+| Setup keeps retrying | Open-Meteo did not answer. Home Assistant tries again by itself. |
+| The card is missing or old | Restart Home Assistant and reload the page. In the mobile app, reset the frontend cache in the app's debugging settings. |
+
+When you [report a problem](https://github.com/PilcQ/ha-foraging-conditions/issues), attach the diagnostics file: **Settings → Devices & services → Foraging Conditions → ⋮ → Download diagnostics**. It does not contain your forest's location.
+
+## Removal
+
+1. Remove the Foraging Conditions cards from your dashboards.
+2. Go to **Settings → Devices & services → Foraging Conditions** and choose **Delete** from the menu (⋮) of each forest.
+3. Remove the integration in the Marketplace, or delete `config/custom_components/foraging_conditions` if you installed it manually.
+4. Restart Home Assistant.
 
 ## Contributing
 

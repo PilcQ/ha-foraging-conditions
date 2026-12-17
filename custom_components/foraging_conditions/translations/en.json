@@ -7,11 +7,28 @@
         "data": {
           "name": "Name",
           "location": "Forest location"
+        },
+        "data_description": {
+          "name": "For example Home forest. It starts the names of the sensors.",
+          "location": "Move the pin to the forest. The weather is read for this point."
+        }
+      },
+      "reconfigure": {
+        "title": "Edit the forest",
+        "description": "Change the name or move the pin. Entity IDs and history stay.",
+        "data": {
+          "name": "Name",
+          "location": "Forest location"
+        },
+        "data_description": {
+          "name": "For example Home forest. It starts the names of the sensors.",
+          "location": "Move the pin to the forest. The weather is read for this point."
         }
       }
     },
     "abort": {
-      "already_configured": "This location is already configured."
+      "already_configured": "This location is already configured.",
+      "reconfigure_successful": "The forest was updated."
     }
   },
   "options": {
@@ -22,6 +39,10 @@
         "data": {
           "groups": "Groups",
           "data_source": "Weather data source"
+        },
+        "data_description": {
+          "groups": "Only the chosen groups get an index and a best-day sensor.",
+          "data_source": "Automatic suits most people. In Finland it uses the nearest Finnish Meteorological Institute stations."
         }
       }
     }
