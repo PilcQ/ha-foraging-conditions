@@ -120,6 +120,35 @@ entities:
   - sensor.foraging_conditions_ground_frost_nights_last_14_days
 ```
 
+## Notification on a good day
+
+The blueprint notifies your phone when conditions are good for mushrooms or berries, for example *Home forest: Chanterelle 84, Bilberry 73*.
+
+[![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-foraging-conditions%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fforaging_conditions%2Fgood_conditions.yaml)
+
+Import the blueprint, choose **Create automation**, pick your phone and save. By default it checks every forest and group at 8:00, notifies when an index is at least 70 and in season, and waits at least 4 days before the next notification. You can change all of these, and the title. Source: [`good_conditions.yaml`](blueprints/automation/foraging_conditions/good_conditions.yaml)
+
+<details>
+<summary>Your own automation in YAML</summary>
+
+```yaml
+alias: Good day for chanterelles
+triggers:
+  - trigger: time
+    at: "08:00:00"
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.home_forest_chanterelle_index
+    above: 69
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      title: "🍄 Good day for foraging"
+      message: "Chanterelle index {{ states('sensor.home_forest_chanterelle_index') }}"
+```
+
+</details>
+
 ## Troubleshooting
 
 | Problem | What to do |
