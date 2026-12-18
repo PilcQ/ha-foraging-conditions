@@ -7,6 +7,7 @@ Soil temperature and the forecast still come from Open-Meteo.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 import math
@@ -158,4 +159,5 @@ class FmiClient:
                     raise FmiError(f"HTTP {resp.status}: {text[:200]}")
         except (aiohttp.ClientError, TimeoutError) as err:
             raise FmiError(str(err) or type(err).__name__) from err
-        return parse_daily(text, latitude, longitude)
+        # Thousands of XML elements: too slow for the event loop.
+        return await asyncio.to_thread(parse_daily, text, latitude, longitude)
