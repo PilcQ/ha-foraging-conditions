@@ -1,0 +1,111 @@
+blueprint:
+  name: Foraging Conditions – hyvä sieni- tai marjakeli / good foraging day
+  description: >-
+    Lähettää puhelimeen ilmoituksen, kun sieni- tai marjakeli on hyvä, esimerkiksi
+    "Kotimetsä: Kantarelli 84, Mustikka 73". Keli tarkistetaan kerran päivässä, ja
+    hyvän jakson aikana ilmoitus toistuu enintään valitun päivämäärän välein.
+
+
+    Sends a phone notification when conditions are good for mushrooms or berries. Checked
+    once a day, and repeated at most every few days while conditions stay good.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-foraging-conditions/blob/main/blueprints/automation/foraging_conditions/good_conditions.yaml
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    notify_device:
+      name: Puhelin / Phone
+      description: Laite, jossa on Home Assistant -sovellus. / The device with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    index_sensors:
+      name: Sienet ja marjat / Mushrooms and berries
+      description: >-
+        Indeksisensorit, esim. Kantarelli-indeksi. Tyhjä = kaikki metsät ja ryhmät.
+        / The index sensors. Empty = every forest and group.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: foraging_conditions
+              domain: sensor
+    minimum:
+      name: Indeksi vähintään / Index at least
+      default: 70
+      selector:
+        number:
+          min: 10
+          max: 100
+          step: 5
+    notify_time:
+      name: Kellonaika / Time
+      default: "08:00:00"
+      selector:
+        time: {}
+    days_between:
+      name: Uusi ilmoitus aikaisintaan / Next notification after
+      default: 4
+      selector:
+        number:
+          min: 1
+          max: 30
+          unit_of_measurement: vrk / days
+    title:
+      name: Otsikko / Title
+      default: 🍄 Hyvä keli metsässä
+      selector:
+        text: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: time
+    at: !input notify_time
+
+variables:
+  index_sensors: !input index_sensors
+  minimum: !input minimum
+  days_between: !input days_between
+  # Vain indeksisensoreilla on attribuutti in_season, ja se on tosi vain kauden aikana.
+  message: >-
+    {% set ns = namespace(found=[], lines=[]) %}
+    {% for e in index_sensors or integration_entities('foraging_conditions') %}
+      {% if is_state_attr(e, 'in_season', true) and states(e) | is_number and states(e) | float >= minimum %}
+        {% set forest = device_attr(e, 'name_by_user') or device_attr(e, 'name') or '' %}
+        {% set name = (state_attr(e, 'friendly_name') or e) | replace(forest, '') | regex_replace('[- ](indeksi|index)$', '') | trim %}
+        {% set ns.found = ns.found + [{'forest': forest, 'name': name, 'score': states(e) | int}] %}
+      {% endif %}
+    {% endfor %}
+    {% for forest, items in ns.found | sort(attribute='score', reverse=true) | groupby('forest') %}
+      {% set names = items | map(attribute='name') | list %}
+      {% set scores = items | map(attribute='score') | list %}
+      {% set list = namespace(parts=[]) %}
+      {% for name in names %}
+        {% set list.parts = list.parts + [name ~ ' ' ~ scores[loop.index0]] %}
+      {% endfor %}
+      {% set ns.lines = ns.lines + [(forest ~ ': ' if forest) ~ list.parts | join(', ')] %}
+    {% endfor %}
+    {{ ns.lines | join('\n') }}
+
+conditions:
+  - condition: template
+    value_template: "{{ message | trim | length > 0 }}"
+  # Edellisestä ilmoituksesta pitää olla tarpeeksi aikaa. Tunnin jousto kesäajan vaihtumista varten.
+  - condition: template
+    value_template: >-
+      {% set last = this.attributes.last_triggered if this else none %}
+      {{ not last or now() - as_datetime(last) > timedelta(days=days_between, hours=-1) }}
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: "{{ message | trim }}"
+    data:
+      tag: foraging-conditions
