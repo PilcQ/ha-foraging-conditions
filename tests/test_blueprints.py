@@ -175,3 +175,95 @@ async def test_finds_the_real_sensors(
     assert message.startswith("Forest: ")
     assert f"Chanterelle {score}" in message
     assert "index" not in message and "Morel" not in message
+
+
+def best(score: Any) -> dict[str, Any]:
+    """Attributes of a best-day sensor."""
+    return {"score": score, "daily": {"2026-08-02": score}, "trend": {}}
+
+
+async def evening(hass: HomeAssistant, freezer: FrozenDateTimeFactory, day: int) -> None:
+    """Move to just after 18 o'clock."""
+    freezer.move_to(f"2026-08-{day:02d}T18:00:01+03:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_best_day_lists_near_days(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Nearest day first, then the best score. Everything else is left out."""
+    home = add_forest(hass, "Kotimetsä")
+    home("Paras päivä mustikoille", "2026-08-03", best(90))
+    home("Paras päivä tateille", "2026-08-02", best(70))
+    home("Paras päivä kantarelleille", "2026-08-02", best(84))
+    home("Paras päivä lakoille", "2026-08-01", best(95))  # today
+    home("Paras päivä puolukoille", "2026-08-04", best(95))  # too far
+    home("Paras päivä syyssienille", "2026-08-02", best(69))
+    home("Paras päivä rouskuille", "unavailable")
+    home("Paras päivä huhtasienille", "unknown", best(None))
+    home("Kantarelli-indeksi", "84", GOOD)
+    events = await start(hass, "best_day_ahead.yaml")
+    await evening(hass, freezer, 1)
+    assert [(e.data["title"], e.data["message"]) for e in events] == [
+        (
+            "🧺 Paras keruupäivä lähestyy",
+            "Kotimetsä: Paras päivä kantarelleille su 2.8. (84)\n"
+            "Kotimetsä: Paras päivä tateille su 2.8. (70)\n"
+            "Kotimetsä: Paras päivä mustikoille ma 3.8. (90)",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("Best day for boletes", "Best day for boletes Sun 2 Aug (84)"),
+        ("Bästa dag för soppar", "Bästa dag för soppar sön 2/8 (84)"),
+        ("Bester Tag für Steinpilze", "Bester Tag für Steinpilze So 2.8. (84)"),
+    ],
+)
+async def test_best_day_date_follows_the_language(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, name: str, text: str
+) -> None:
+    """The date is written as in the language of the sensor names."""
+    add_forest(hass, "Forest")(name, "2026-08-02", best(84))
+    events = await start(hass, "best_day_ahead.yaml")
+    await evening(hass, freezer, 1)
+    assert [e.data["message"] for e in events] == [f"Forest: {text}"]
+
+
+async def test_best_day_choices_and_pause(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The chosen sensor, number of days and pause are followed."""
+    home = add_forest(hass, "Kotimetsä")
+    home("Paras päivä tateille", "2026-08-02", best(90))
+    chosen = home("Paras päivä kantarelleille", "2026-08-06", best(84))
+    events = await start(
+        hass, "best_day_ahead.yaml", best_day_sensors=[chosen], days_ahead=3, days_between=2
+    )
+    counts = []
+    for day in range(1, 8):
+        await evening(hass, freezer, day)
+        counts.append(len(events))
+    assert counts == [0, 0, 1, 1, 2, 2, 2]
+
+
+async def test_best_day_finds_the_real_sensors(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    frozen,  # noqa: F811
+    mock_api,  # noqa: F811
+) -> None:
+    """With the integration running, its best-day sensors are found without choosing them."""
+    await _setup(hass)
+    state = hass.states.get("sensor.forest_best_day_for_chanterelles")
+    tomorrow = "2026-08-21"
+    hass.states.async_set(state.entity_id, tomorrow, {**state.attributes, "score": 84})
+    events = await start(hass, "best_day_ahead.yaml", notify_time="16:00:00")
+    freezer.move_to("2026-08-20T16:00:01+03:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert len(events) == 1
+    assert "Forest: Best day for chanterelles Fri 21 Aug (84)" in events[0].data["message"]
