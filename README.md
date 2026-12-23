@@ -18,6 +18,8 @@ How good are the conditions in the forest right now? This integration turns free
 
 > 🇫🇮 **Suomeksi:** Sieni- ja marjakeli Home Assistantiin. Integraatio laskee 0–100-indeksin kantarelleille, herkkutateille, suppilovahveroille, rouskuille, korvasienille, mustikalle, puolukalle ja hillalle. Suomessa se käyttää Ilmatieteen laitoksen (FMI) havaintoja, muualla Open-Meteoa. Käyttöliittymä on suomeksi.
 
+> 🌐 **Suomeksi, kuvien kanssa:** [mitä integraatio tekee ja miten saat sen käyttöön](https://www.kulppalabs.fi/home-assistant/foraging-conditions/) · *Introduction in Finnish at Kulppa Labs*
+
 ## Features
 
 - **Eight foraging indexes (0–100):** chanterelle, bolete (porcini), autumn mushrooms (funnel chanterelle, hedgehog), milk caps, spring morels, bilberry / blueberry, lingonberry / cranberry and cloudberry.
@@ -174,6 +176,8 @@ When you [report a problem](https://github.com/PilcQ/ha-foraging-conditions/issu
 Issues and pull requests are welcome. Good bug reports include your approximate location (latitude to one decimal is plenty) and what you found in the forest compared to the index.
 
 ## Support
+
+More integrations and phone apps for Finland: [Kulppa Labs](https://www.kulppalabs.fi/home-assistant/).
 
 If this integration helps you find a basket full of chanterelles, you can support its development:
 
