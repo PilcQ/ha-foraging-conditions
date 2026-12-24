@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.3.1";
+const CARD_VERSION = "0.3.2";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -560,7 +560,8 @@ class ForagingConditionsCardEditor extends HTMLElement {
   }
 }
 
-if (!customElements.get("foraging-conditions-card")) {
+const registerCard = () => {
+  if (customElements.get("foraging-conditions-card")) return;
   customElements.define("foraging-conditions-card", ForagingConditionsCard);
   customElements.define("foraging-conditions-card-editor", ForagingConditionsCardEditor);
   window.customCards = window.customCards || [];
@@ -576,4 +577,12 @@ if (!customElements.get("foraging-conditions-card")) {
     "color:#fff;background:#2e5e3e;font-weight:700",
     "color:#2e5e3e;background:#f0a828",
   );
+};
+
+// Home Assistant swaps window.customElements for its own registry while it starts, and a
+// card defined before that is lost ("Custom element doesn't exist"). So wait for the app.
+if (document.querySelector("home-assistant") && !customElements.get("home-assistant")) {
+  customElements.whenDefined("home-assistant").then(registerCard);
+} else {
+  registerCard();
 }
