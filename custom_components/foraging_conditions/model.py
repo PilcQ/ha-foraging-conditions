@@ -29,6 +29,9 @@ from .const import (
 if TYPE_CHECKING:
     from .api import DayWeather
 
+# Raise by one when scores change, so that logged finds are scored again.
+MODEL_VERSION = 1
+
 INF = float("inf")
 DEGREE_DAY_BASE = 5.0
 FROST_C = -2.0
