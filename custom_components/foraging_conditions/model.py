@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from .api import DayWeather
 
 # Raise by one when scores change, so that logged finds are scored again.
-MODEL_VERSION = 1
+MODEL_VERSION = 2
 
 INF = float("inf")
 DEGREE_DAY_BASE = 5.0
