@@ -38,11 +38,13 @@
         "description": "Wähle, welche Pilz- und Beerengruppen einen Indexsensor erhalten.",
         "data": {
           "groups": "Gruppen",
-          "data_source": "Wetterdatenquelle"
+          "data_source": "Wetterdatenquelle",
+          "personal_index": "Indizes an meine eigenen Funde anpassen"
         },
         "data_description": {
           "groups": "Nur die gewählten Gruppen erhalten einen Index und einen Sensor für den besten Tag.",
-          "data_source": "Automatisch passt für die meisten. In Finnland werden die nächsten Stationen des Finnischen Meteorologischen Instituts genutzt."
+          "data_source": "Automatisch passt für die meisten. In Finnland werden die nächsten Stationen des Finnischen Meteorologischen Instituts genutzt.",
+          "personal_index": "Eingetragene Funde erhöhen einen Index, der in deinem Wald zu niedrig war. Ausschalten, um nur das Wettermodell zu sehen. Die Funde bleiben erhalten."
         }
       }
     }
@@ -136,6 +138,67 @@
       "best_day_milk_cap": {
         "name": "Bester Tag für Milchlinge"
       }
+    }
+  },
+  "services": {
+    "log_find": {
+      "name": "Fund eintragen",
+      "description": "Speichert den Tag und was du gefunden hast. Der Index passt sich nach und nach deinem Wald an.",
+      "fields": {
+        "group": {
+          "name": "Gruppe",
+          "description": "Was du gefunden hast."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Der Tag des Fundes. Leer bedeutet heute."
+        },
+        "device_id": {
+          "name": "Wald",
+          "description": "Nur nötig, wenn du mehrere Wälder hast."
+        }
+      }
+    },
+    "remove_find": {
+      "name": "Fund entfernen",
+      "description": "Entfernt einen versehentlich eingetragenen Fund.",
+      "fields": {
+        "find_id": {
+          "name": "Fund-ID",
+          "description": "Die ID aus der Aktion „Funde auflisten“."
+        },
+        "device_id": {
+          "name": "Wald",
+          "description": "Nur nötig, wenn du mehrere Wälder hast."
+        }
+      }
+    },
+    "get_finds": {
+      "name": "Funde auflisten",
+      "description": "Gibt die Funde eines Waldes zurück, neueste zuerst.",
+      "fields": {
+        "device_id": {
+          "name": "Wald",
+          "description": "Nur nötig, wenn du mehrere Wälder hast."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "forest_not_found": {
+      "message": "Der Wald wurde nicht gefunden."
+    },
+    "choose_forest": {
+      "message": "Du hast mehrere Wälder. Wähle den Wald aus."
+    },
+    "forest_not_loaded": {
+      "message": "Der Wald ist nicht geladen. Prüfe die Integration und versuche es erneut."
+    },
+    "future_date": {
+      "message": "Das Datum liegt in der Zukunft."
+    },
+    "find_not_found": {
+      "message": "Der Fund wurde nicht gefunden. Vielleicht ist er schon entfernt."
     }
   }
 }

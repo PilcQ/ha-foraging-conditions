@@ -9,6 +9,7 @@ DOMAIN: Final = "foraging_conditions"
 
 CONF_GROUPS: Final = "groups"
 CONF_DATA_SOURCE: Final = "data_source"
+CONF_PERSONAL_INDEX: Final = "personal_index"
 
 SOURCE_AUTO: Final = "auto"
 SOURCE_OPEN_METEO: Final = "open_meteo"

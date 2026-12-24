@@ -38,11 +38,13 @@
         "description": "Valitse, mille sieni- ja marjaryhmille luodaan indeksianturi.",
         "data": {
           "groups": "Ryhmät",
-          "data_source": "Säätietojen lähde"
+          "data_source": "Säätietojen lähde",
+          "personal_index": "Sovita indeksit omiin löytöihini"
         },
         "data_description": {
           "groups": "Vain valituille ryhmille luodaan indeksi ja parhaan päivän anturi.",
-          "data_source": "Automaattinen sopii useimmille. Suomessa se käyttää lähimpiä Ilmatieteen laitoksen asemia."
+          "data_source": "Automaattinen sopii useimmille. Suomessa se käyttää lähimpiä Ilmatieteen laitoksen asemia.",
+          "personal_index": "Kirjaamasi löydöt nostavat indeksiä, jos se on ollut metsässäsi liian matala. Poista käytöstä, jos haluat nähdä pelkän säämallin. Löydöt säilyvät."
         }
       }
     }
@@ -136,6 +138,67 @@
       "best_day_milk_cap": {
         "name": "Paras päivä rouskuille"
       }
+    }
+  },
+  "services": {
+    "log_find": {
+      "name": "Kirjaa löytö",
+      "description": "Tallentaa päivän ja lajin. Indeksi sovittuu vähitellen omaan metsääsi.",
+      "fields": {
+        "group": {
+          "name": "Laji",
+          "description": "Mitä löysit."
+        },
+        "date": {
+          "name": "Päivä",
+          "description": "Löytöpäivä. Tyhjänä tämä päivä."
+        },
+        "device_id": {
+          "name": "Metsä",
+          "description": "Tarvitaan vain, jos metsiä on useampi."
+        }
+      }
+    },
+    "remove_find": {
+      "name": "Poista löytö",
+      "description": "Poistaa vahingossa kirjatun löydön.",
+      "fields": {
+        "find_id": {
+          "name": "Löydön tunniste",
+          "description": "Tunniste (id) Listaa löydöt -toiminnosta."
+        },
+        "device_id": {
+          "name": "Metsä",
+          "description": "Tarvitaan vain, jos metsiä on useampi."
+        }
+      }
+    },
+    "get_finds": {
+      "name": "Listaa löydöt",
+      "description": "Palauttaa metsän löydöt, uusin ensin.",
+      "fields": {
+        "device_id": {
+          "name": "Metsä",
+          "description": "Tarvitaan vain, jos metsiä on useampi."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "forest_not_found": {
+      "message": "Metsää ei löytynyt."
+    },
+    "choose_forest": {
+      "message": "Metsiä on useampi. Valitse metsä."
+    },
+    "forest_not_loaded": {
+      "message": "Metsä ei ole ladattuna. Tarkista integraatio ja yritä uudelleen."
+    },
+    "future_date": {
+      "message": "Päivä on tulevaisuudessa."
+    },
+    "find_not_found": {
+      "message": "Löytöä ei löytynyt. Se on ehkä jo poistettu."
     }
   }
 }
