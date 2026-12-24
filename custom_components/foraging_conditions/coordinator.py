@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import DayWeather, OpenMeteoClient, OpenMeteoError
+from .climate import ClimateStore
 from .const import (
     ALL_GROUPS,
     CONF_DATA_SOURCE,
@@ -28,11 +29,13 @@ from .const import (
 from .finds import Find, FindLog
 from .fmi import FmiClient, FmiDaily, FmiError, in_finland, merge
 from .model import (
+    CLIMATE_GROUPS,
     MODEL_VERSION,
     BestDay,
     Flush,
     IndexResult,
     Series,
+    annual_degree_days,
     best_day,
     compute,
     is_supported_latitude,
@@ -42,6 +45,8 @@ from .model import (
 from .personal import adjust, anchor
 
 _LOGGER = logging.getLogger(__name__)
+
+CLIMATE_YEARS = 3
 
 type ForagingConfigEntry = ConfigEntry[ForagingCoordinator]
 
@@ -77,6 +82,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         self.client = OpenMeteoClient(async_get_clientsession(hass))
         self.fmi = FmiClient(async_get_clientsession(hass))
         self.finds = FindLog(hass, entry.entry_id)
+        self.climate = ClimateStore(hass, entry.entry_id)
         self._archive: list[DayWeather] = []
         self._archive_key: tuple[date, date] | None = None
         self._fmi: FmiDaily | None = None
@@ -129,7 +135,10 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         if i is None:
             return False
         result = compute(find.group, series, i)
-        new = (result.score, result.in_season, MODEL_VERSION)
+        # Without the climate normal a berry score is provisional: score it again later.
+        provisional = series.annual_degree_days is None and find.group in CLIMATE_GROUPS
+        version = 0 if provisional else MODEL_VERSION
+        new = (result.score, result.in_season, version)
         changed = new != (find.score, find.in_season, find.model)
         find.score, find.in_season, find.model = new
         return changed
@@ -194,6 +203,25 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
                 return self._archive
         return self._archive
 
+    async def _async_climate(self, today: date) -> float | None:
+        """Mean yearly degree-day sum of the last full years, refreshed once a year."""
+        place = [round(self.latitude, 2), round(self.longitude, 2)]
+        if not self.climate.is_current(place, today):
+            try:
+                days = await self.client.async_get_archive(
+                    self.latitude,
+                    self.longitude,
+                    date(today.year - CLIMATE_YEARS, 1, 1),
+                    date(today.year - 1, 12, 31),
+                )
+            except OpenMeteoError as err:
+                _LOGGER.warning("Open-Meteo climate history unavailable: %s", err)
+            else:
+                value = annual_degree_days(days)
+                if value is not None:
+                    await self.climate.async_save(value, place, today)
+        return self.climate.value(place)
+
     async def _async_update_data(self) -> ForagingData:
         today = dt_util.now().date()
         try:
@@ -209,7 +237,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
 
         archive = await self._async_archive(forecast[0].day, today)
         days = [d for d in archive if d.day < forecast[0].day] + forecast
-        series = Series(days, self.latitude)
+        series = Series(days, self.latitude, await self._async_climate(today))
 
         today_index = series.index_of(today)
         if today_index is None:

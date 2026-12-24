@@ -8,6 +8,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .actions import async_register_actions
+from .climate import ClimateStore
 from .const import DOMAIN
 from .coordinator import ForagingConfigEntry, ForagingCoordinator
 from .finds import FindLog
@@ -28,6 +29,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ForagingConfigEntry) -> 
     await async_register_card(hass)
     coordinator = ForagingCoordinator(hass, entry)
     await coordinator.finds.async_load()
+    await coordinator.climate.async_load()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -45,5 +47,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ForagingConfigEntry) ->
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ForagingConfigEntry) -> None:
-    """Delete the finds together with the forest."""
+    """Delete the finds and the climate normal together with the forest."""
     await FindLog(hass, entry.entry_id).async_delete_file()
+    await ClimateStore(hass, entry.entry_id).async_delete_file()
