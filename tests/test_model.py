@@ -12,6 +12,7 @@ from custom_components.foraging_conditions.model import (
     Series,
     compute,
     is_supported_latitude,
+    season_day,
     season_start,
     trapezoid,
 )
@@ -20,6 +21,7 @@ from .conftest import archive_payload, forecast_payload, make_days
 
 LAT = 62.0
 AUG = date(2026, 8, 20)
+SEP = date(2026, 9, 10)
 
 
 @pytest.mark.parametrize(
@@ -48,7 +50,8 @@ def test_good_chanterelle_week_scores_high() -> None:
     result = compute("chanterelle", series, len(series.days) - 1)
     assert result.in_season
     assert result.score >= 90
-    assert "rain_14d" in result.factors
+    assert "rain_26d" in result.factors
+    assert "season" in result.factors
 
 
 def test_drought_lowers_chanterelle() -> None:
@@ -66,11 +69,40 @@ def test_snow_closes_mushroom_season() -> None:
     assert result.score == 0
 
 
-def test_ground_frost_kills_boletes() -> None:
-    days = make_days(AUG, 40, rain=4)
+def test_ground_frost_halves_boletes() -> None:
+    days = make_days(SEP, 40, rain=4)
+    mild = compute("bolete", Series(days, LAT), 39).score
     days[-1] = replace(days[-1], ground_min=-3.0)
-    series = Series(days, LAT)
-    assert compute("bolete", series, 39).score == 0
+    frosty = compute("bolete", Series(days, LAT), 39).score
+    assert frosty == pytest.approx(mild / 2, abs=1)
+
+
+def test_heavy_rain_is_not_a_minus() -> None:
+    wet = Series(make_days(SEP, 60, rain=4), LAT)
+    very_wet = Series(make_days(SEP, 60, rain=12), LAT)
+    for group in ("chanterelle", "bolete", "autumn_mushrooms", "milk_cap"):
+        assert compute(group, very_wet, 59).score >= compute(group, wet, 59).score
+
+
+@pytest.mark.parametrize("group", ["chanterelle", "bolete", "autumn_mushrooms", "milk_cap"])
+def test_mushroom_season_follows_the_calendar(group) -> None:
+    """The same weather scores nothing in May and high in September."""
+
+    def score(end: date, latitude: float) -> int:
+        days = make_days(end, 60, tmean=12, soil=12, rain=3.5)
+        return compute(group, Series(days, latitude), 59).score
+
+    assert score(date(2026, 5, 20), LAT) == 0
+    assert score(date(2026, 9, 28), LAT) >= 90
+    assert score(date(2026, 3, 30), -40) >= 90  # southern autumn
+    assert score(date(2026, 11, 20), -40) == 0  # southern spring
+
+
+def test_season_day_hemispheres() -> None:
+    assert season_day(date(2026, 1, 1), 60) == 1
+    assert season_day(date(2026, 12, 31), 60) == 365
+    assert season_day(date(2026, 7, 2), -40) in (365, 1)
+    assert season_day(date(2028, 12, 31), 60) == 366
 
 
 def test_bolete_cold_shock_bonus() -> None:
@@ -120,6 +152,30 @@ def test_lingonberry_holds_until_snow_and_gets_frost_bonus() -> None:
     assert result.notes
     snowy = Series([*days[:-1], replace(days[-1], snow_depth=0.1)], LAT)
     assert compute("lingonberry", snowy, 119).score == 0
+
+
+@pytest.mark.parametrize("snow", [True, False])
+def test_midwinter_thaw_does_not_reopen_lingonberry(snow) -> None:
+    """Seen on 23 December 2026: 0 today, then 100 for the thaw days after it."""
+    end = date(2026, 12, 24)
+    ripe = make_days(date(2026, 11, 20), 324, tmean=9, rain=2)
+    if snow:
+        winter = make_days(end - timedelta(days=5), 29, tmean=1, soil=1, snow=0.1)
+    else:
+        winter = make_days(end - timedelta(days=5), 29, tmean=-3, soil=0)
+    thaw = make_days(end, 5, tmean=4, soil=3, rain=3)
+    series = Series(ripe + winter + thaw, LAT)
+    assert compute("lingonberry", series, 323).score >= 90
+    result = compute("lingonberry", series, len(series.days) - 1)
+    assert not result.in_season
+    assert result.score == 0
+
+
+def test_short_early_snow_keeps_lingonberry_open() -> None:
+    days = make_days(date(2026, 10, 20), 293, tmean=10, rain=2)
+    for k in range(-9, -5):
+        days[k] = replace(days[k], snow_depth=0.05)
+    assert compute("lingonberry", Series(days, LAT), 292).in_season
 
 
 def test_parse_forecast_aggregates_hourly() -> None:

@@ -98,7 +98,7 @@ async def test_sensors(hass: HomeAssistant, frozen, mock_api) -> None:
     assert chanterelle is not None
     assert int(chanterelle.state) >= 90
     assert chanterelle.attributes["in_season"] is True
-    assert "rain_14d" in chanterelle.attributes
+    assert "rain_26d" in chanterelle.attributes
 
     rain = hass.states.get("sensor.forest_rain_last_14_days")
     assert float(rain.state) == pytest.approx(49.0 - 3.5 + 10.0)
