@@ -33,6 +33,8 @@ async def async_get_config_entry_diagnostics(
         "indexes": {
             group: {
                 "score": result.score,
+                "base_score": data.base_indexes[group].score,
+                "finds": len(coordinator.finds.of_group(group)),
                 "in_season": result.in_season,
                 "factors": {name: f.as_text() for name, f in result.factors.items()},
                 "notes": result.notes,

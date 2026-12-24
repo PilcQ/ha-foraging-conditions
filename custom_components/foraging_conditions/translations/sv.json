@@ -38,11 +38,13 @@
         "description": "Välj vilka svamp- och bärgrupper som får en indexsensor.",
         "data": {
           "groups": "Grupper",
-          "data_source": "Källa för väderdata"
+          "data_source": "Källa för väderdata",
+          "personal_index": "Anpassa indexen till mina egna fynd"
         },
         "data_description": {
           "groups": "Endast valda grupper får ett index och en sensor för bästa dag.",
-          "data_source": "Automatisk passar de flesta. I Finland används Meteorologiska institutets närmaste stationer."
+          "data_source": "Automatisk passar de flesta. I Finland används Meteorologiska institutets närmaste stationer.",
+          "personal_index": "Fynd du sparar höjer ett index som har varit för lågt i din skog. Stäng av för att se enbart vädermodellen. Fynden sparas."
         }
       }
     }
@@ -136,6 +138,67 @@
       "best_day_milk_cap": {
         "name": "Bästa dag för riskor"
       }
+    }
+  },
+  "services": {
+    "log_find": {
+      "name": "Spara ett fynd",
+      "description": "Sparar dagen och vad du hittade. Indexet anpassas gradvis till din skog.",
+      "fields": {
+        "group": {
+          "name": "Grupp",
+          "description": "Vad du hittade."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen för fyndet. I dag om fältet är tomt."
+        },
+        "device_id": {
+          "name": "Skog",
+          "description": "Behövs bara om du har flera skogar."
+        }
+      }
+    },
+    "remove_find": {
+      "name": "Ta bort ett fynd",
+      "description": "Tar bort ett fynd som sparats av misstag.",
+      "fields": {
+        "find_id": {
+          "name": "Fyndets id",
+          "description": "Id från åtgärden Lista fynd."
+        },
+        "device_id": {
+          "name": "Skog",
+          "description": "Behövs bara om du har flera skogar."
+        }
+      }
+    },
+    "get_finds": {
+      "name": "Lista fynd",
+      "description": "Returnerar skogens fynd, nyast först.",
+      "fields": {
+        "device_id": {
+          "name": "Skog",
+          "description": "Behövs bara om du har flera skogar."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "forest_not_found": {
+      "message": "Skogen hittades inte."
+    },
+    "choose_forest": {
+      "message": "Du har flera skogar. Välj skog."
+    },
+    "forest_not_loaded": {
+      "message": "Skogen är inte laddad. Kontrollera integrationen och försök igen."
+    },
+    "future_date": {
+      "message": "Datumet ligger i framtiden."
+    },
+    "find_not_found": {
+      "message": "Fyndet hittades inte. Det kan redan vara borttaget."
     }
   }
 }

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 import logging
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
@@ -18,13 +19,16 @@ from .const import (
     ALL_GROUPS,
     CONF_DATA_SOURCE,
     CONF_GROUPS,
+    CONF_PERSONAL_INDEX,
     DOMAIN,
     SOURCE_AUTO,
     SOURCE_FMI,
     UPDATE_INTERVAL,
 )
+from .finds import Find, FindLog
 from .fmi import FmiClient, FmiDaily, FmiError, in_finland, merge
 from .model import (
+    MODEL_VERSION,
     BestDay,
     Flush,
     IndexResult,
@@ -35,6 +39,7 @@ from .model import (
     next_flush,
     season_start,
 )
+from .personal import adjust, anchor
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +52,7 @@ class ForagingData:
 
     series: Series
     today_index: int
+    base_indexes: dict[str, IndexResult]
     indexes: dict[str, IndexResult]
     best_days: dict[str, BestDay]
     flush: Flush
@@ -70,6 +76,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         )
         self.client = OpenMeteoClient(async_get_clientsession(hass))
         self.fmi = FmiClient(async_get_clientsession(hass))
+        self.finds = FindLog(hass, entry.entry_id)
         self._archive: list[DayWeather] = []
         self._archive_key: tuple[date, date] | None = None
         self._fmi: FmiDaily | None = None
@@ -93,6 +100,65 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         if source == SOURCE_FMI:
             return True
         return source == SOURCE_AUTO and in_finland(self.latitude, self.longitude)
+
+    @property
+    def personal_index(self) -> bool:
+        return bool(self.config_entry.options.get(CONF_PERSONAL_INDEX, True))
+
+    def _scores(self, series: Series, today_index: int) -> dict[str, Any]:
+        """Model scores, and the same scores fitted to the user's own finds."""
+        base = {g: compute(g, series, today_index) for g in self.groups}
+        best = {g: best_day(g, series, today_index) for g in self.groups}
+        indexes = dict(base)
+        if self.personal_index:
+            for g in self.groups:
+                good_from = anchor(f.score for f in self.finds.of_group(g) if f.usable)
+                indexes[g] = replace(base[g], score=adjust(base[g].score, good_from))
+                best[g] = replace(
+                    best[g],
+                    score=adjust(best[g].score, good_from),
+                    daily={d: adjust(s, good_from) for d, s in best[g].daily.items()},
+                    trend={d: adjust(s, good_from) for d, s in best[g].trend.items()},
+                )
+        return {"base_indexes": base, "indexes": indexes, "best_days": best}
+
+    @staticmethod
+    def _score_find(find: Find, series: Series) -> bool:
+        """Store the model's score for the day of the find, if its weather is known."""
+        i = series.index_of(date.fromisoformat(find.day))
+        if i is None:
+            return False
+        result = compute(find.group, series, i)
+        new = (result.score, result.in_season, MODEL_VERSION)
+        changed = new != (find.score, find.in_season, find.model)
+        find.score, find.in_season, find.model = new
+        return changed
+
+    async def _async_rescore_finds(self, series: Series) -> None:
+        """Score finds again after a model change, or if weather was missing earlier."""
+        pending = [f for f in self.finds.finds if f.model != MODEL_VERSION or not f.usable]
+        if any([self._score_find(f, series) for f in pending]):
+            await self.finds.async_save()
+
+    async def _async_finds_changed(self) -> None:
+        await self.finds.async_save()
+        self.data = replace(self.data, **self._scores(self.data.series, self.data.today_index))
+        self.async_update_listeners()
+
+    async def async_log_find(self, group: str, day: date) -> tuple[Find, bool]:
+        """Store a find and refresh the indexes without fetching weather."""
+        find, created = self.finds.add(group, day)
+        if created:
+            self._score_find(find, self.data.series)
+            await self._async_finds_changed()
+        return find, created
+
+    async def async_remove_find(self, find_id: str) -> bool:
+        """Remove a find; False if it does not exist."""
+        if not self.finds.remove(find_id):
+            return False
+        await self._async_finds_changed()
+        return True
 
     async def _async_fmi(self, first_day: date, today: date) -> FmiDaily | None:
         """Measured daily values from FMI stations, cached per day."""
@@ -153,11 +219,11 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
                 default=len(series.days) - 1,
             )
 
+        await self._async_rescore_finds(series)
         return ForagingData(
             series=series,
             today_index=today_index,
-            indexes={g: compute(g, series, today_index) for g in self.groups},
-            best_days={g: best_day(g, series, today_index) for g in self.groups},
+            **self._scores(series, today_index),
             flush=next_flush(series, today_index),
             supported=is_supported_latitude(self.latitude),
             fmi_used=bool(fmi_data and fmi_data.values),

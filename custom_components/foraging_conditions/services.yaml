@@ -1,0 +1,35 @@
+log_find:
+  fields:
+    group:
+      required: true
+      example: chanterelle
+      selector:
+        select:
+          translation_key: groups
+          options:
+            - chanterelle
+            - bolete
+            - autumn_mushrooms
+            - bilberry
+            - lingonberry
+            - cloudberry
+            - morel
+            - milk_cap
+    date:
+      example: "2026-08-20"
+      selector:
+        date:
+    device_id: &forest
+      selector:
+        device:
+          integration: foraging_conditions
+remove_find:
+  fields:
+    find_id:
+      required: true
+      selector:
+        text:
+    device_id: *forest
+get_finds:
+  fields:
+    device_id: *forest

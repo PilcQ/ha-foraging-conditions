@@ -59,5 +59,16 @@
         "default": "mdi:calendar-star"
       }
     }
+  },
+  "services": {
+    "log_find": {
+      "service": "mdi:basket-plus"
+    },
+    "remove_find": {
+      "service": "mdi:basket-remove"
+    },
+    "get_finds": {
+      "service": "mdi:basket"
+    }
   }
 }
