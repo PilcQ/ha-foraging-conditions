@@ -1,0 +1,139 @@
+blueprint:
+  name: Foraging Conditions – paras keruupäivä lähestyy / best foraging day ahead
+  description: >-
+    Lähettää puhelimeen ilmoituksen etukäteen, kun ennusteen paras sieni- tai marjapäivä on
+    lähellä, esimerkiksi "Kotimetsä: Paras päivä kantarelleille la 15.8. (84)". Ennuste
+    tarkistetaan kerran päivässä.
+
+
+    Sends a phone notification in advance when the best forecast day for mushrooms or berries
+    is near, for example "Home forest: Best day for chanterelles Sat 15 Aug (84)". Checked
+    once a day.
+  domain: automation
+  author: PilcQ
+  source_url: https://github.com/PilcQ/ha-foraging-conditions/blob/main/blueprints/automation/foraging_conditions/best_day_ahead.yaml
+  homeassistant:
+    min_version: "2024.12.0"
+  input:
+    notify_device:
+      name: Puhelin / Phone
+      description: Laite, jossa on Home Assistant -sovellus. / The device with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    best_day_sensors:
+      name: Sienet ja marjat / Mushrooms and berries
+      description: >-
+        Sensorit, joiden nimi alkaa "Paras päivä". Tyhjä = kaikki metsät ja ryhmät.
+        / The "Best day for" sensors. Empty = every forest and group.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: foraging_conditions
+              domain: sensor
+              device_class: date
+    days_ahead:
+      name: Ilmoita aikaisintaan / Notify at most this early
+      description: >-
+        Montako päivää ennen parasta päivää ilmoitus voi tulla. 1 = vain edellisenä päivänä.
+        / How many days before the best day. 1 = only the day before.
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 7
+          unit_of_measurement: vrk / days
+    minimum:
+      name: Ennustettu indeksi vähintään / Forecast index at least
+      default: 70
+      selector:
+        number:
+          min: 10
+          max: 100
+          step: 5
+    notify_time:
+      name: Kellonaika / Time
+      default: "18:00:00"
+      selector:
+        time: {}
+    days_between:
+      name: Uusi ilmoitus aikaisintaan / Next notification after
+      default: 4
+      selector:
+        number:
+          min: 1
+          max: 30
+          unit_of_measurement: vrk / days
+    title:
+      name: Otsikko / Title
+      default: 🧺 Paras keruupäivä lähestyy
+      selector:
+        text: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: time
+    at: !input notify_time
+
+variables:
+  best_day_sensors: !input best_day_sensors
+  days_ahead: !input days_ahead
+  minimum: !input minimum
+  days_between: !input days_between
+  # Vain paras päivä -sensoreilla on attribuutit score ja daily. Kauden ulkopuolella score on 0.
+  # Malli ei näe käyttäjän kieltä, joten päivämäärän muoto valitaan sensorin nimen kielestä.
+  message: >-
+    {% set weekdays = {
+      'fi': ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su'],
+      'sv': ['mån', 'tis', 'ons', 'tors', 'fre', 'lör', 'sön'],
+      'de': ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+      'en': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']} %}
+    {% set months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] %}
+    {% set ns = namespace(found=[]) %}
+    {% for e in best_day_sensors or integration_entities('foraging_conditions') %}
+      {% set score = state_attr(e, 'score') %}
+      {% set day = as_datetime(states(e), none) %}
+      {% if state_attr(e, 'daily') is mapping and score is number and score >= minimum and day is not none %}
+        {% set days = (day.date() - now().date()).days %}
+        {% if 1 <= days <= days_ahead %}
+          {% set forest = device_attr(e, 'name_by_user') or device_attr(e, 'name') or '' %}
+          {% set name = (state_attr(e, 'friendly_name') or e) | replace(forest, '') | trim %}
+          {% set lang = {'Paras': 'fi', 'Bästa': 'sv', 'Bester': 'de'}.get(name.split(' ')[0], 'en') %}
+          {% set weekday = weekdays[lang][day.weekday()] %}
+          {% if lang == 'en' %}
+            {% set date = weekday ~ ' ' ~ day.day ~ ' ' ~ months[day.month - 1] %}
+          {% elif lang == 'sv' %}
+            {% set date = weekday ~ ' ' ~ day.day ~ '/' ~ day.month %}
+          {% else %}
+            {% set date = weekday ~ ' ' ~ day.day ~ '.' ~ day.month ~ '.' %}
+          {% endif %}
+          {% set line = (forest ~ ': ' if forest) ~ name ~ ' ' ~ date ~ ' (' ~ score ~ ')' %}
+          {% set ns.found = ns.found + [{'days': days, 'score': score, 'line': line}] %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.found | sort(attribute='score', reverse=true) | sort(attribute='days')
+      | map(attribute='line') | join('\n') }}
+
+conditions:
+  - condition: template
+    value_template: "{{ message | trim | length > 0 }}"
+  # Edellisestä ilmoituksesta pitää olla tarpeeksi aikaa. Tunnin jousto kesäajan vaihtumista varten.
+  - condition: template
+    value_template: >-
+      {% set last = this.attributes.last_triggered if this else none %}
+      {{ not last or now() - as_datetime(last) > timedelta(days=days_between, hours=-1) }}
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: !input title
+    message: "{{ message | trim }}"
+    data:
+      tag: foraging-best-day

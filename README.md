@@ -165,9 +165,13 @@ entities:
   - sensor.foraging_conditions_ground_frost_nights_last_14_days
 ```
 
-## Notification on a good day
+## Notifications
 
-The blueprint notifies your phone when conditions are good for mushrooms or berries, for example *Home forest: Chanterelle 84, Bilberry 73*.
+Two ready-made blueprints send the notifications to your phone. Use either one or both.
+
+### Good conditions today
+
+This blueprint notifies your phone when conditions are good for mushrooms or berries, for example *Home forest: Chanterelle 84, Bilberry 73*.
 
 [![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-foraging-conditions%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fforaging_conditions%2Fgood_conditions.yaml)
 
@@ -190,6 +194,37 @@ actions:
     data:
       title: "🍄 Good day for foraging"
       message: "Chanterelle index {{ states('sensor.home_forest_chanterelle_index') }}"
+```
+
+</details>
+
+### Best day ahead
+
+This blueprint notifies you in advance when the best day in the forecast is near, for example *Home forest: Best day for chanterelles Sat 15 Aug (84)*.
+
+[![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPilcQ%2Fha-foraging-conditions%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fforaging_conditions%2Fbest_day_ahead.yaml)
+
+Import the blueprint, choose **Create automation**, pick your phone and save. By default it checks every forest and group at 18:00, notifies when the best day is tomorrow or the day after with a forecast index of at least 70, and waits at least 4 days before the next notification. You can change all of these, and the title. Source: [`best_day_ahead.yaml`](blueprints/automation/foraging_conditions/best_day_ahead.yaml)
+
+<details>
+<summary>Your own automation in YAML</summary>
+
+```yaml
+alias: Best day for chanterelles is tomorrow
+triggers:
+  - trigger: time
+    at: "18:00:00"
+conditions:
+  - condition: template
+    value_template: >-
+      {% set best = 'sensor.home_forest_best_day_for_chanterelles' %}
+      {{ states(best) == (now() + timedelta(days=1)).date() | string
+        and state_attr(best, 'score') >= 70 }}
+actions:
+  - action: notify.mobile_app_phone
+    data:
+      title: "🧺 Best foraging day ahead"
+      message: "Tomorrow is the best day for chanterelles"
 ```
 
 </details>
