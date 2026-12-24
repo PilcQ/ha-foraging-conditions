@@ -1,10 +1,11 @@
 """Scoring model: pure functions, no Home Assistant imports.
 
-Each index = 100 x season gate x min(weighted factor sum, cap) + bonus,
-clamped to 0..100. For mushrooms the cap also includes a limiting-factor rule:
-twice the weaker of the rain and warmth scores, so no rain means no mushrooms.
-Every factor is scored 0..1 with a trapezoid. See the
-scoring model spec linked in the README for where the numbers come from.
+Berries: 100 x season gate x min(weighted factor sum, cap) + bonus.
+Mushrooms: 100 x season (0..1) x min(weighted factor sum, limiting-factor cap)
+x frost and heat multipliers. The cap is twice the weaker of the rain and warmth
+scores, so no rain means no mushrooms. Everything is clamped to 0..100 and every
+factor is scored 0..1 with a trapezoid. The mushroom numbers were fitted to
+public finds (GBIF, 2016-2025) and ERA5 weather, and checked on separate places.
 """
 
 from __future__ import annotations
@@ -163,6 +164,24 @@ class Series:
                     count += 1
         return count
 
+    def winter_since(self, i: int, dd_from: float) -> bool:
+        """Has winter come since the degree-day sum passed dd_from this season?
+
+        Winter means a week of snow cover or a 10-day mean air temperature below
+        0 °C. It stays true until the season restarts, so a thaw does not undo it.
+        """
+        start = season_start(self.days[i].day, self.latitude)
+        for k in range(i, -1, -1):
+            if self.days[k].day < start or self._dd[k] <= dd_from:
+                return False
+            week = self.window(k, 7)
+            if len(week) == 7 and all((d.snow_depth or 0) > 0.01 for d in week):
+                return True
+            mean = self.mean_air(k, 10)
+            if k >= 9 and mean is not None and mean < 0:
+                return True
+        return False
+
     def cold_shock(self, i: int, lag_from: int = 7, lag_to: int = 14) -> bool:
         """Weekly mean air temperature fell below 14 C between 7 and 14 days ago."""
         for back in range(lag_from, lag_to + 1):
@@ -175,13 +194,22 @@ class Series:
         return False
 
 
-def _drought(series: Series, i: int) -> Factor:
-    days = series.days_since_rain(i)
-    return Factor(days, trapezoid(days, -INF, -1, 5, 15), "d")
+def season_day(day: date, latitude: float) -> int:
+    """Day of the year, shifted by half a year in the southern hemisphere."""
+    number = day.timetuple().tm_yday
+    return number if latitude >= 0 else (number + 181) % 365 + 1
 
 
-def _heat_multiplier(series: Series, i: int) -> float:
-    return max(0.5, 1.0 - 0.1 * series.hot_days(i, 7))
+def _calendar_season(series: Series, i: int, start: int, full: int) -> Factor:
+    """Mushroom season by calendar: builds up from `start` to `full`, fades in early spring.
+
+    Frost, snow and cold end the season earlier where winters are cold; where they
+    are mild (Mediterranean, California) it goes on past New Year.
+    """
+    number = season_day(series.days[i].day, series.latitude)
+    rising = trapezoid(number, start, full, INF, INF)
+    carried_over = trapezoid(number, -INF, -1, 60, 100)
+    return Factor(number, max(rising, carried_over), "day")
 
 
 def _limiting(*scores: float) -> float:
@@ -195,59 +223,138 @@ def _finish(raw: float, cap: float, gate: bool, bonus: float = 0.0) -> int:
     return max(0, min(100, round(100 * (min(raw, cap) + bonus))))
 
 
-def chanterelle(series: Series, i: int) -> IndexResult:
+def _mushroom_index(
+    series: Series,
+    i: int,
+    *,
+    rain_days: int,
+    rain_mm: tuple[float, float],
+    air: tuple[float, float, float, float],
+    dry_limit: float,
+    frost: tuple[int, float],
+    heat_step: float,
+    season: Factor,
+    weights: tuple[float, float, float],
+    bonus: float = 0.0,
+) -> IndexResult:
+    """Shared shape of the mushroom indexes, fitted to public finds 2016-2025.
+
+    Long rain memory carries the most weight, and heavy rain is never a minus:
+    finds keep getting more common up to the wettest weeks in the data.
+    """
+    w_long, w_week, w_air = weights
+    rain = series.rain(i, rain_days)
+    week = series.rain(i, 7)
+    temp = series.mean_air(i, 20)
     soil = series.mean_soil(i, 7)
-    rain = series.rain(i, 14)
+    days = series.days_since_rain(i)
+    frosty = series.frost_nights(i, 7)
+    frost_limit, frost_factor = frost
     f = {
-        "rain_14d": Factor(rain, trapezoid(rain, 10, 30, 80, 150), "mm"),
-        "soil_temp_7d": Factor(soil, trapezoid(soil, 8, 12, 18, 24), "°C"),
-        "drought": _drought(series, i),
+        f"rain_{rain_days}d": Factor(rain, trapezoid(rain, *rain_mm, INF, INF), "mm"),
+        "rain_7d": Factor(week, trapezoid(week, 0, 30, INF, INF), "mm"),
+        "air_temp_20d": Factor(temp, trapezoid(temp, *air), "°C"),
+        "drought": Factor(days, trapezoid(days, -INF, -1, 3, dry_limit), "d"),
+        "frost_nights_7d": Factor(frosty, frost_factor if frosty >= frost_limit else 1.0),
+        "season": season,
     }
-    frost = series.frost_nights(i, 7)
-    f["frost_nights_7d"] = Factor(frost, 1.0 if frost < 2 else 0.3)
-    gate = soil is not None and soil > 5 and not series.snow_cover(i)
-    raw = 0.5 * f["rain_14d"].score + 0.3 * f["soil_temp_7d"].score + 0.2 * f["drought"].score
-    raw *= _heat_multiplier(series, i)
-    cap = min(1.0 if frost < 2 else 0.3, _limiting(f["rain_14d"].score, f["soil_temp_7d"].score))
-    return IndexResult(_finish(raw, cap, gate), gate, f)
+    long_score, air_score = f[f"rain_{rain_days}d"].score, f["air_temp_20d"].score
+    raw = (
+        w_long * long_score
+        + w_week * f["rain_7d"].score
+        + w_air * air_score
+        + (1 - w_long - w_week - w_air) * f["drought"].score
+    )
+    raw = min(raw, _limiting(long_score, air_score))
+    raw *= f["frost_nights_7d"].score
+    raw *= max(0.4, 1.0 - heat_step * series.hot_days(i, 7))
+    gate = season.score > 0 and soil is not None and soil > 2 and not series.snow_cover(i)
+    if raw <= 0:
+        bonus = 0.0
+    return IndexResult(_finish((raw + bonus) * season.score, 1.0, gate), gate, f)
+
+
+def chanterelle(series: Series, i: int) -> IndexResult:
+    return _mushroom_index(
+        series,
+        i,
+        rain_days=26,
+        rain_mm=(20, 90),
+        air=(5, 9, 18, 26),
+        dry_limit=15,
+        frost=(2, 0.5),
+        heat_step=0.05,
+        season=_calendar_season(series, i, 150, 230),
+        weights=(0.6, 0.2, 0.1),
+    )
 
 
 def bolete(series: Series, i: int) -> IndexResult:
-    air = series.mean_air(i, 20)
-    soil = series.mean_soil(i, 7)
-    rain = series.rain(i, 26)
-    f = {
-        "rain_26d": Factor(rain, trapezoid(rain, 20, 60, 120, 200), "mm"),
-        "air_temp_20d": Factor(air, trapezoid(air, 7, 11, 16, 21), "°C"),
-        "drought": _drought(series, i),
-    }
-    frost = series.frost_nights(i, 7)
-    f["frost_nights_7d"] = Factor(frost, 1.0 if frost == 0 else 0.0)
     shock = series.cold_shock(i)
-    gate = soil is not None and soil > 5 and not series.snow_cover(i)
-    raw = 0.45 * f["rain_26d"].score + 0.35 * f["air_temp_20d"].score + 0.2 * f["drought"].score
-    raw *= _heat_multiplier(series, i)
-    cap = min(1.0 if frost == 0 else 0.0, _limiting(f["rain_26d"].score, f["air_temp_20d"].score))
-    bonus = 0.1 if shock and cap > 0 else 0.0
-    notes = ["cold-shock trigger 7-14 days ago"] if shock else []
-    return IndexResult(_finish(raw, cap, gate, bonus), gate, f, notes)
+    result = _mushroom_index(
+        series,
+        i,
+        rain_days=26,
+        rain_mm=(10, 80),
+        air=(5, 8, 14, 21),
+        dry_limit=20,
+        frost=(1, 0.5),
+        heat_step=0.1,
+        season=_calendar_season(series, i, 160, 240),
+        weights=(0.6, 0.1, 0.2),
+        bonus=0.1 if shock else 0.0,
+    )
+    if shock:
+        result.notes.append("cold-shock trigger 7-14 days ago")
+    return result
 
 
 def autumn_mushrooms(series: Series, i: int) -> IndexResult:
-    air = series.mean_air(i, 20)
-    soil = series.mean_soil(i, 7)
-    rain = series.rain(i, 14)
-    f = {
-        "rain_14d": Factor(rain, trapezoid(rain, 8, 25, 70, 140), "mm"),
-        "air_temp_20d": Factor(air, trapezoid(air, 0, 4, 12, 16), "°C"),
-        "drought": _drought(series, i),
-    }
-    hard = series.frost_nights(i, 7, threshold=-4.0)
-    f["hard_frost_nights_7d"] = Factor(hard, 1.0 if hard < 3 else 0.0)
-    gate = soil is not None and soil > 2 and not series.snow_cover(i)
-    raw = 0.5 * f["rain_14d"].score + 0.3 * f["air_temp_20d"].score + 0.2 * f["drought"].score
-    cap = min(1.0 if hard < 3 else 0.0, _limiting(f["rain_14d"].score, f["air_temp_20d"].score))
-    return IndexResult(_finish(raw, cap, gate), gate, f)
+    return _mushroom_index(
+        series,
+        i,
+        rain_days=35,
+        rain_mm=(10, 100),
+        air=(-2, 3, 14, 22),
+        dry_limit=15,
+        frost=(3, 0.7),
+        heat_step=0.1,
+        season=_calendar_season(series, i, 190, 270),
+        weights=(0.6, 0.1, 0.1),
+    )
+
+
+def milk_cap(series: Series, i: int) -> IndexResult:
+    """Late-summer and autumn milk caps (Lactarius)."""
+    return _mushroom_index(
+        series,
+        i,
+        rain_days=35,
+        rain_mm=(10, 90),
+        air=(1, 7, 15, 22),
+        dry_limit=20,
+        frost=(2, 0.5),
+        heat_step=0.1,
+        season=_calendar_season(series, i, 170, 250),
+        weights=(0.6, 0.1, 0.1),
+    )
+
+
+def morel(series: Series, i: int) -> IndexResult:
+    """Spring morels, timed by degree days: most finds fall at about 60-260 Cd."""
+    dd = series.degree_days(i)
+    return _mushroom_index(
+        series,
+        i,
+        rain_days=35,
+        rain_mm=(10, 90),
+        air=(1, 6, 11, 19),
+        dry_limit=20,
+        frost=(3, 0.7),
+        heat_step=0.05,
+        season=Factor(dd, trapezoid(dd, 0, 60, 260, 550), "°Cd"),
+        weights=(0.6, 0.1, 0.2),
+    )
 
 
 def bilberry(series: Series, i: int) -> IndexResult:
@@ -277,7 +384,8 @@ def lingonberry(series: Series, i: int) -> IndexResult:
     flower_frost = series.frost_during(i, 120, 320)
     f["flowering_frost_nights"] = Factor(flower_frost, max(0.4, 1 - 0.2 * flower_frost))
     first_frost = series.frost_during(i, 715, INF) > 0
-    gate = dd > 715 and not series.snow_cover(i)
+    winter = series.winter_since(i, 715)
+    gate = dd > 715 and not series.snow_cover(i) and not winter
     raw = 0.8 * f["degree_days"].score + 0.2 * f["rain_14d"].score
     bonus = 0.1 if first_frost else 0.0
     notes = ["first frost has sweetened the berries"] if first_frost else []
@@ -303,48 +411,6 @@ def cloudberry(series: Series, i: int) -> IndexResult:
     gate = 400 < dd < 800 and not series.snow_cover(i)
     raw = 0.7 * f["degree_days"].score + 0.2 * f["rain_14d"].score + 0.1 * f["hot_days_7d"].score
     return IndexResult(_finish(raw, f["flowering_frost_nights"].score, gate), gate, f)
-
-
-def morel(series: Series, i: int) -> IndexResult:
-    """Spring morels: soil warming to 10-16 C after snowmelt, with spring rain.
-
-    Only scored early in the season (under 500 Cd). Soil band from extension
-    guidance of 50-60 F at 4 inches; the rest are starting heuristics.
-    """
-    soil = series.mean_soil(i, 7)
-    rain = series.rain(i, 14)
-    dd = series.degree_days(i)
-    f = {
-        "rain_14d": Factor(rain, trapezoid(rain, 10, 25, 70, 140), "mm"),
-        "soil_temp_7d": Factor(soil, trapezoid(soil, 7, 10, 16, 20), "°C"),
-        "drought": _drought(series, i),
-        "degree_days": Factor(dd, 1.0 if dd < 500 else 0.0, "°Cd"),
-    }
-    frost = series.frost_nights(i, 3)
-    f["frost_nights_3d"] = Factor(frost, 1.0 if frost == 0 else 0.5)
-    gate = dd < 500 and soil is not None and soil > 5 and not series.snow_cover(i)
-    raw = 0.4 * f["rain_14d"].score + 0.4 * f["soil_temp_7d"].score + 0.2 * f["drought"].score
-    cap = min(1.0 if frost == 0 else 0.5, _limiting(f["rain_14d"].score, f["soil_temp_7d"].score))
-    return IndexResult(_finish(raw, cap, gate), gate, f)
-
-
-def milk_cap(series: Series, i: int) -> IndexResult:
-    """Late-summer and autumn milk caps (Lactarius): like boletes, a bit cooler."""
-    air = series.mean_air(i, 20)
-    soil = series.mean_soil(i, 7)
-    rain = series.rain(i, 21)
-    f = {
-        "rain_21d": Factor(rain, trapezoid(rain, 20, 50, 110, 180), "mm"),
-        "air_temp_20d": Factor(air, trapezoid(air, 5, 9, 15, 19), "°C"),
-        "drought": _drought(series, i),
-    }
-    frost = series.frost_nights(i, 7)
-    f["frost_nights_7d"] = Factor(frost, 1.0 if frost < 2 else 0.0)
-    gate = soil is not None and soil > 4 and not series.snow_cover(i)
-    raw = 0.45 * f["rain_21d"].score + 0.35 * f["air_temp_20d"].score + 0.2 * f["drought"].score
-    raw *= _heat_multiplier(series, i)
-    cap = min(1.0 if frost < 2 else 0.0, _limiting(f["rain_21d"].score, f["air_temp_20d"].score))
-    return IndexResult(_finish(raw, cap, gate), gate, f)
 
 
 MODELS = {

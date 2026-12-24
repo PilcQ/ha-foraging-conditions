@@ -66,13 +66,13 @@ The `rain_14d` sensor shows the distance to the nearest FMI station for each mea
 
 | Sensor | Unit | Description |
 | --- | --- | --- |
-| Chanterelle index | 0–100 | 14-day rain, 7-day soil temperature, dry spell, ground frost |
-| Bolete index | 0–100 | 26-day rain, 20-day air temperature, dry spell, frost; bonus after a cold-shock trigger |
-| Autumn mushroom index | 0–100 | 14-day rain, cool 20-day air temperature, tolerant of light frost |
-| Milk cap index | 0–100 | 21-day rain, cool 20-day air temperature, frost |
-| Morel index | 0–100 | Spring only (under 500 °Cd): soil warming to 10–16 °C, spring rain |
+| Chanterelle index | 0–100 | 26-day and 7-day rain, 20-day air temperature, dry spell, frost, time of year |
+| Bolete index | 0–100 | 26-day and 7-day rain, 20-day air temperature, dry spell, frost, time of year; bonus after a cold-shock trigger |
+| Autumn mushroom index | 0–100 | 35-day and 7-day rain, cool 20-day air temperature, time of year; tolerant of light frost |
+| Milk cap index | 0–100 | 35-day and 7-day rain, cool 20-day air temperature, frost, time of year |
+| Morel index | 0–100 | Spring only (best at 60–260 °Cd, over by 550 °Cd): 35-day and 7-day rain, cool 20-day air temperature |
 | Bilberry index | 0–100 | Ripeness from growing degree days, rain, heat; capped after frost at flowering |
-| Lingonberry index | 0–100 | Ripeness from growing degree days until snow; frost at flowering caps it, first autumn frost adds a bonus |
+| Lingonberry index | 0–100 | Ripeness from growing degree days until winter (a week of snow, or a 10-day mean below 0 °C); frost at flowering caps it, first autumn frost adds a bonus |
 | Cloudberry index | 0–100 | Early ripeness from growing degree days; frost at flowering hits hard |
 | Best day for chanterelles (and each other group) | date | Best day in the next 7 days; attributes `score`, `daily`, `trend` |
 | Next mushroom flush | days | 0 = flush window open now, unknown = no soaking rain in the last 14 or next 7 days |
@@ -85,9 +85,9 @@ Data refreshes every 3 hours.
 
 ## How the score works
 
-Each index multiplies a season gate (0 or 1) by a weighted sum of factor scores. Each factor is scored 0–1: 0 below a minimum, 1 across an ideal band, and back to 0 above a maximum. For mushrooms, the weaker of rain and warmth also caps the total, so a warm but dry week stays near 0. Frost and late spring frost lower the cap.
+Each index multiplies a season score by a weighted sum of factor scores. Each factor is scored 0–1: 0 below a minimum and 1 across an ideal band; temperatures fall back to 0 above a maximum, but heavy rain never lowers a mushroom score. The mushroom season builds up over the summer by calendar (shifted by half a year in the southern hemisphere), and morels follow degree days. For mushrooms, the weaker of rain and warmth also caps the total, so a warm but dry week stays near 0. Frost and late spring frost lower the cap.
 
-The thresholds come from published studies where they exist: porcini rain and temperature windows from a decade of monitoring in German beech forest, and berry ripening degree days from Swedish phenology data. Chanterelle and autumn-mushroom thresholds are starting values from foraging practice and will be tuned with real seasons.
+The mushroom thresholds were fitted to public finds from 2016–2025 (GBIF, including iNaturalist) in Europe, North America, Asia and Oceania, compared with how many plant observations people made in the same place, and checked on places left out of the fitting. Time of year explains most of the result; within the same weeks of the year, weather picks the better year only moderately well (about 60% of comparisons, where 50% is chance). Berry thresholds come from Swedish phenology data.
 
 The models are built for temperate and boreal forest (35–70° latitude). Outside that band the sensors still work, but the `experimental_location` attribute is `true`.
 
