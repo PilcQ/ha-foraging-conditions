@@ -10,8 +10,10 @@ import pytest
 from custom_components.foraging_conditions.api import parse_archive, parse_forecast
 from custom_components.foraging_conditions.model import (
     Series,
+    annual_degree_days,
     compute,
     is_supported_latitude,
+    ripeness_scale,
     season_day,
     season_start,
     trapezoid,
@@ -176,6 +178,34 @@ def test_short_early_snow_keeps_lingonberry_open() -> None:
     for k in range(-9, -5):
         days[k] = replace(days[k], snow_depth=0.05)
     assert compute("lingonberry", Series(days, LAT), 292).in_season
+
+
+def test_annual_degree_days_needs_a_full_year() -> None:
+    assert annual_degree_days(make_days(AUG, 200, tmean=9)) is None
+    assert annual_degree_days(make_days(AUG, 1096, tmean=9)) == pytest.approx(1461)
+    assert annual_degree_days(make_days(AUG, 1096, tmean=-3)) == 0
+
+
+@pytest.mark.parametrize(
+    ("annual", "scale"), [(None, 1.0), (1600, 1.0), (900, 0.75), (0, 0.6), (9000, 1.4)]
+)
+def test_ripeness_scale(annual, scale) -> None:
+    assert ripeness_scale(annual) == pytest.approx(scale)
+
+
+def test_berries_ripen_on_less_warmth_in_a_cold_climate() -> None:
+    start = date(2026, 1, 1)
+    days = make_days(start + timedelta(days=119), 120, tmean=17, rain=2)  # 12 Cd a day
+    default, cold = Series(days, LAT), Series(days, LAT, 900)
+    # 600 Cd: lingonberry opens at 715 Cd by default, at 536 Cd in Lapland.
+    assert compute("lingonberry", default, 49).score == 0
+    assert compute("lingonberry", cold, 49).in_season
+    # 456 Cd: bilberry opens at 555 Cd by default, at 416 Cd in Lapland.
+    assert compute("bilberry", default, 37).score == 0
+    assert compute("bilberry", cold, 37).in_season
+    # Mushrooms and cloudberry do not depend on it.
+    for group in ("chanterelle", "morel", "cloudberry"):
+        assert compute(group, default, 45).score == compute(group, cold, 45).score
 
 
 def test_parse_forecast_aggregates_hourly() -> None:

@@ -25,6 +25,7 @@ async def async_get_config_entry_diagnostics(
         "last_update_success": coordinator.last_update_success,
         "last_error_type": type(error).__name__ if error else None,
         "supported_latitude": data.supported,
+        "ripeness_scale": round(data.series.ripeness_scale, 2),
         "fmi_wanted": coordinator.use_fmi,
         "fmi_used": data.fmi_used,
         "first_day": days[0].day.isoformat() if days else None,

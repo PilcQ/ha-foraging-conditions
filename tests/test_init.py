@@ -237,3 +237,44 @@ def test_translations_have_the_same_keys() -> None:
     texts = {p.stem: keys(json.loads(p.read_text(encoding="utf-8"))) for p in folder.glob("*.json")}
     assert len(texts) >= 2
     assert all(found == texts["en"] for found in texts.values())
+
+
+async def test_climate_normal_is_fetched_once(hass: HomeAssistant, frozen, aioclient_mock) -> None:
+    """The three last full years set the berry scale, and a reload does not refetch them."""
+    history = archive_payload(date(2023, 1, 1), date(2025, 12, 31), tmean=7.0)
+    aioclient_mock.get(FORECAST_URL, json=forecast_payload(TODAY, rain=3.5))
+    aioclient_mock.get(ARCHIVE_URL, json=history)
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Fell", data={CONF_LATITUDE: 52.0, CONF_LONGITUDE: 13.0}
+    )
+    entry.add_to_hass(hass)
+
+    def history_requests() -> int:
+        return sum(
+            call[1].query.get("start_date") == "2023-01-01" for call in aioclient_mock.mock_calls
+        )
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    series = entry.runtime_data.data.series
+    assert series.annual_degree_days == pytest.approx(730.5)
+    assert series.ripeness_scale == pytest.approx(0.676, abs=0.001)
+    assert history_requests() == 1
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.data.series.annual_degree_days == pytest.approx(730.5)
+    assert history_requests() == 1
+
+
+async def test_missing_climate_history_keeps_published_limits(
+    hass: HomeAssistant, frozen, mock_api
+) -> None:
+    """Without a full year of history the indexes still work."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Forest", data={CONF_LATITUDE: 52.0, CONF_LONGITUDE: 13.0}
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.data.series.ripeness_scale == 1.0

@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from .api import DayWeather
 
 # Raise by one when scores change, so that logged finds are scored again.
-MODEL_VERSION = 2
+MODEL_VERSION = 3
 
 INF = float("inf")
 DEGREE_DAY_BASE = 5.0
@@ -38,6 +38,11 @@ FROST_C = -2.0
 HEAT_C = 28.0
 SOAKING_RAIN_MM = 5.0
 SUPPORTED_LAT = (35.0, 70.0)
+# Berries ripen on a smaller degree-day sum where summers are cold. The published
+# limits hold as they are where a year brings about REFERENCE_ANNUAL_DD.
+REFERENCE_ANNUAL_DD = 1600.0
+RIPENESS_SCALE = (0.6, 1.4)
+CLIMATE_GROUPS = (GROUP_BILBERRY, GROUP_LINGONBERRY)
 
 
 def trapezoid(x: float | None, lo0: float, lo1: float, hi1: float, hi0: float) -> float:
@@ -58,6 +63,22 @@ def season_start(day: date, latitude: float) -> date:
     if latitude >= 0:
         return date(day.year, 1, 1)
     return date(day.year if day.month >= 7 else day.year - 1, 7, 1)
+
+
+def annual_degree_days(days: Sequence[DayWeather]) -> float | None:
+    """Mean yearly degree-day sum; None if less than a year of temperatures is known."""
+    sums = [max(0.0, d.temp_mean - DEGREE_DAY_BASE) for d in days if d.temp_mean is not None]
+    if len(sums) < 365:
+        return None
+    return 365.25 * sum(sums) / len(sums)
+
+
+def ripeness_scale(annual: float | None) -> float:
+    """How large the local ripeness limits are compared with the published ones."""
+    if annual is None:
+        return 1.0
+    low, high = RIPENESS_SCALE
+    return min(high, max(low, (annual / REFERENCE_ANNUAL_DD) ** 0.5))
 
 
 def is_supported_latitude(latitude: float) -> bool:
@@ -92,8 +113,15 @@ class IndexResult:
 class Series:
     """Daily weather with window helpers. Index 0 is the oldest day."""
 
-    def __init__(self, days: Sequence[DayWeather], latitude: float) -> None:
+    def __init__(
+        self,
+        days: Sequence[DayWeather],
+        latitude: float,
+        annual_degree_days: float | None = None,
+    ) -> None:
         self.days = list(days)
+        self.annual_degree_days = annual_degree_days
+        self.ripeness_scale = ripeness_scale(annual_degree_days)
         self.latitude = latitude
         self._dd: list[float] = []
         running = 0.0
@@ -362,33 +390,35 @@ def morel(series: Series, i: int) -> IndexResult:
 
 def bilberry(series: Series, i: int) -> IndexResult:
     dd = series.degree_days(i)
+    k = series.ripeness_scale
     rain = series.rain(i, 14)
     hot = series.hot_days(i, 7)
     f = {
-        "degree_days": Factor(dd, trapezoid(dd, 555, 650, 1030, 1150), "°Cd"),
+        "degree_days": Factor(dd, trapezoid(dd / k, 555, 650, 1030, 1150), "°Cd"),
         "rain_14d": Factor(rain, min(1.0, rain / 15), "mm"),
         "hot_days_7d": Factor(hot, max(0.0, 1 - hot / 7)),
     }
-    flower_frost = series.frost_during(i, 70, 200)
+    flower_frost = series.frost_during(i, 70 * k, 200 * k)
     f["flowering_frost_nights"] = Factor(flower_frost, max(0.4, 1 - 0.2 * flower_frost))
-    gate = 555 < dd < 1150 and not series.snow_cover(i)
+    gate = 555 < dd / k < 1150 and not series.snow_cover(i)
     raw = 0.7 * f["degree_days"].score + 0.2 * f["rain_14d"].score + 0.1 * f["hot_days_7d"].score
     return IndexResult(_finish(raw, f["flowering_frost_nights"].score, gate), gate, f)
 
 
 def lingonberry(series: Series, i: int) -> IndexResult:
     dd = series.degree_days(i)
+    k = series.ripeness_scale
     rain = series.rain(i, 14)
     f = {
         # Ripe berries stay on the bushes until snow, so ripeness holds past 1130 °Cd.
-        "degree_days": Factor(dd, trapezoid(dd, 715, 900, INF, INF), "°Cd"),
+        "degree_days": Factor(dd, trapezoid(dd / k, 715, 900, INF, INF), "°Cd"),
         "rain_14d": Factor(rain, min(1.0, rain / 10), "mm"),
     }
-    flower_frost = series.frost_during(i, 120, 320)
+    flower_frost = series.frost_during(i, 120 * k, 320 * k)
     f["flowering_frost_nights"] = Factor(flower_frost, max(0.4, 1 - 0.2 * flower_frost))
-    first_frost = series.frost_during(i, 715, INF) > 0
-    winter = series.winter_since(i, 715)
-    gate = dd > 715 and not series.snow_cover(i) and not winter
+    first_frost = series.frost_during(i, 715 * k, INF) > 0
+    winter = series.winter_since(i, 715 * k)
+    gate = dd / k > 715 and not series.snow_cover(i) and not winter
     raw = 0.8 * f["degree_days"].score + 0.2 * f["rain_14d"].score
     bonus = 0.1 if first_frost else 0.0
     notes = ["first frost has sweetened the berries"] if first_frost else []
