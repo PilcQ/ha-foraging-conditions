@@ -142,7 +142,12 @@ class ForagingIndexSensor(ForagingEntity, SensorEntity):
             "in_season": result.in_season,
             "experimental_location": not data.supported,
             "data_source": "fmi+open_meteo" if data.fmi_used else "open_meteo",
+            "base_score": data.base_indexes[self._group].score,
         }
+        finds = self.coordinator.finds.of_group(self._group)
+        attrs["finds"] = len(finds)
+        if finds:
+            attrs["last_find"] = max(f.day for f in finds)
         attrs.update({name: f.as_text() for name, f in result.factors.items()})
         if result.notes:
             attrs["notes"] = result.notes

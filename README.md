@@ -16,7 +16,7 @@ How good are the conditions in the forest right now? This integration turns free
 
 <p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/card.png" alt="Foraging Conditions card" width="420"></p>
 
-> 🇫🇮 **Suomeksi:** Sieni- ja marjakeli Home Assistantiin. Integraatio laskee 0–100-indeksin kantarelleille, herkkutateille, suppilovahveroille, rouskuille, korvasienille, mustikalle, puolukalle ja hillalle. Suomessa se käyttää Ilmatieteen laitoksen (FMI) havaintoja, muualla Open-Meteoa. Käyttöliittymä on suomeksi.
+> 🇫🇮 **Suomeksi:** Sieni- ja marjakeli Home Assistantiin. Integraatio laskee 0–100-indeksin kantarelleille, herkkutateille, suppilovahveroille, rouskuille, huhtasienille, mustikalle, puolukalle ja hillalle. Suomessa se käyttää Ilmatieteen laitoksen (FMI) havaintoja, muualla Open-Meteoa. Käyttöliittymä on suomeksi.
 
 > 🌐 **Suomeksi, kuvien kanssa:** [mitä integraatio tekee ja miten saat sen käyttöön](https://www.kulppalabs.fi/home-assistant/foraging-conditions/) · *Introduction in Finnish at Kulppa Labs*
 
@@ -29,6 +29,7 @@ How good are the conditions in the forest right now? This integration turns free
 - **Ground frost, not air frost:** frost is read from the 0 cm ground temperature, which hits the forest floor before the 2 m air reading does.
 - **Best day this week:** for each group, the day in the next 7 days with the highest forecast score, with daily scores and a trend for days 8–16.
 - **Next mushroom flush:** after a soaking rain (15 mm in 3 days on warm soil), counts down the roughly 10 days until mushrooms are expected.
+- **Learns from your finds:** log what you found from the card, and the index gradually adapts to your own forest.
 - **History sensors:** rain over 7 and 14 days, ground-frost nights over 14 days, 7-day soil temperature and growing degree days, with daily values as attributes for charts.
 - **Languages:** English, Finnish, Swedish and German.
 - **Dashboard card included:** installs and registers itself together with the integration.
@@ -57,6 +58,8 @@ Copy `custom_components/foraging_conditions` into your Home Assistant `config/cu
    - **Auto** (default): FMI stations plus Open-Meteo in Finland, Open-Meteo elsewhere.
    - **Open-Meteo only**.
    - **FMI stations + Open-Meteo**: also works near the border, if an FMI station is within 60 km.
+
+   The same page has **Fit the indexes to my own finds** (on by default), see [Your own finds](#your-own-finds).
 
 To rename a forest or move its pin, choose **Reconfigure** from its menu (⋮). Entity IDs and history stay the same.
 
@@ -92,6 +95,46 @@ The thresholds come from published studies where they exist: porcini rain and te
 The models are built for temperate and boreal forest (35–70° latitude). Outside that band the sensors still work, but the `experimental_location` attribute is `true`.
 
 > The index is a guide, not a guarantee. Always identify mushrooms with certainty before eating them. True morels share their season with false morels (*Gyromitra*), which are poisonous.
+
+## Your own finds
+
+Every forest is different. Tap **I found some!** in the dashboard card, choose the species, and the integration saves the day and the group.
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/finds.png" alt="Logging a find: choose the day, tap the species, undo if needed" width="420"></p>
+
+**How the index adapts.** The weather model stays as it is, and your finds are a separate layer on top of it. If you find chanterelles on days the model scored only 40, then 40 is already a good day in your forest, and the scale is stretched towards that. The change is gradual:
+
+| Finds logged on days with score 40 | A score of 40 is shown as |
+| --- | --- |
+| 0 | 40 |
+| 1 | 43 |
+| 5 | 51 |
+| 10 | 56 |
+
+- Each group in each forest learns only from its own finds.
+- Finds on days that already scored 70 or more confirm the model and change nothing.
+- An index never goes down because of your finds, and an out-of-season 0 stays 0.
+- Finds the model has no in-season score for, such as those from earlier years, are saved but do not affect the index.
+- The index sensor shows the plain weather score as `base_score`, and your finds as `finds` and `last_find`.
+
+To see only the weather model, turn off **Fit the indexes to my own finds** under **Configure**. Your finds are kept.
+
+**Privacy.** Finds are stored only in your own Home Assistant, and only the day, the group and the score are saved, not the place. They are deleted if you delete the forest from the integration.
+
+**Actions.** You can also log finds from automations, scripts and voice assistants. `device_id` is needed only if you have more than one forest.
+
+| Action | What it does |
+| --- | --- |
+| `foraging_conditions.log_find` | Saves a find: `group`, and `date` if it was not today |
+| `foraging_conditions.get_finds` | Returns the finds, newest first |
+| `foraging_conditions.remove_find` | Removes the find with the given `find_id` |
+
+```yaml
+action: foraging_conditions.log_find
+data:
+  group: chanterelle
+  date: "2026-08-20"
+```
 
 ## Dashboard card
 

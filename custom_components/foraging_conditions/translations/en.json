@@ -38,11 +38,13 @@
         "description": "Choose which mushroom and berry groups get an index sensor.",
         "data": {
           "groups": "Groups",
-          "data_source": "Weather data source"
+          "data_source": "Weather data source",
+          "personal_index": "Fit the indexes to my own finds"
         },
         "data_description": {
           "groups": "Only the chosen groups get an index and a best-day sensor.",
-          "data_source": "Automatic suits most people. In Finland it uses the nearest Finnish Meteorological Institute stations."
+          "data_source": "Automatic suits most people. In Finland it uses the nearest Finnish Meteorological Institute stations.",
+          "personal_index": "Finds you log raise an index when it has been too low in your forest. Turn this off to see the plain weather model. Your finds are kept."
         }
       }
     }
@@ -136,6 +138,67 @@
       "best_day_milk_cap": {
         "name": "Best day for milk caps"
       }
+    }
+  },
+  "services": {
+    "log_find": {
+      "name": "Log a find",
+      "description": "Saves the day and what you found. The index gradually adapts to your forest.",
+      "fields": {
+        "group": {
+          "name": "Group",
+          "description": "What you found."
+        },
+        "date": {
+          "name": "Date",
+          "description": "The day of the find. Today if left empty."
+        },
+        "device_id": {
+          "name": "Forest",
+          "description": "Needed only if you have more than one forest."
+        }
+      }
+    },
+    "remove_find": {
+      "name": "Remove a find",
+      "description": "Removes a find that was logged by mistake.",
+      "fields": {
+        "find_id": {
+          "name": "Find ID",
+          "description": "The id from the List finds action."
+        },
+        "device_id": {
+          "name": "Forest",
+          "description": "Needed only if you have more than one forest."
+        }
+      }
+    },
+    "get_finds": {
+      "name": "List finds",
+      "description": "Returns the finds of a forest, newest first.",
+      "fields": {
+        "device_id": {
+          "name": "Forest",
+          "description": "Needed only if you have more than one forest."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "forest_not_found": {
+      "message": "The forest was not found."
+    },
+    "choose_forest": {
+      "message": "You have more than one forest. Choose the forest."
+    },
+    "forest_not_loaded": {
+      "message": "The forest is not loaded. Check the integration and try again."
+    },
+    "future_date": {
+      "message": "The date is in the future."
+    },
+    "find_not_found": {
+      "message": "The find was not found. It may already be removed."
     }
   }
 }

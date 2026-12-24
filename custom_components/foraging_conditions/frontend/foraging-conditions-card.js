@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.3.2";
+const CARD_VERSION = "0.4.0";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -128,6 +128,18 @@ const STRINGS = {
     group_bilberry: "Bilberry",
     group_lingonberry: "Lingonberry",
     group_cloudberry: "Cloudberry",
+    found: "I found some!",
+    found_what: "What did you find?",
+    found_day: "Day",
+    yesterday: "yesterday",
+    close: "Close",
+    found_saved: "{name} saved, {day}",
+    found_exists: "{name} was already saved, {day}",
+    undo: "Undo",
+    found_latest: "Latest finds",
+    remove: "Remove",
+    found_error: "Saving failed: {error}",
+    own_finds: "own finds",
   },
   fi: {
     title: "Keräilyolosuhteet",
@@ -136,7 +148,7 @@ const STRINGS = {
     off_rest: "Metsä lepää. Seuraavaksi: {next}.",
     off_winter: "Metsässä on routaa ja lunta. Seuraavaksi: {next}.",
     off_dry: "Liian lämmintä ja kuivaa. Sienet palaavat seuraavien sateiden jälkeen.",
-    next_spring: "korvasienet keväällä",
+    next_spring: "huhtasienet keväällä",
     next_summer: "kantarellit ja marjat kesällä",
     best: "Paras",
     today: "tänään",
@@ -157,6 +169,18 @@ const STRINGS = {
     group_bilberry: "Mustikka",
     group_lingonberry: "Puolukka",
     group_cloudberry: "Lakka",
+    found: "Löysin!",
+    found_what: "Mitä löysit?",
+    found_day: "Päivä",
+    yesterday: "eilen",
+    close: "Sulje",
+    found_saved: "{name} tallennettu, {day}",
+    found_exists: "{name} oli jo tallennettu, {day}",
+    undo: "Kumoa",
+    found_latest: "Viimeisimmät löydöt",
+    remove: "Poista",
+    found_error: "Tallennus ei onnistunut: {error}",
+    own_finds: "omat löydöt",
   },
   sv: {
     title: "Plockförhållanden",
@@ -186,6 +210,18 @@ const STRINGS = {
     group_bilberry: "Blåbär",
     group_lingonberry: "Lingon",
     group_cloudberry: "Hjortron",
+    found: "Jag hittade!",
+    found_what: "Vad hittade du?",
+    found_day: "Dag",
+    yesterday: "i går",
+    close: "Stäng",
+    found_saved: "{name} sparad, {day}",
+    found_exists: "{name} var redan sparad, {day}",
+    undo: "Ångra",
+    found_latest: "Senaste fynden",
+    remove: "Ta bort",
+    found_error: "Det gick inte att spara: {error}",
+    own_finds: "egna fynd",
   },
   de: {
     title: "Sammelbedingungen",
@@ -215,6 +251,18 @@ const STRINGS = {
     group_bilberry: "Heidelbeere",
     group_lingonberry: "Preiselbeere",
     group_cloudberry: "Moltebeere",
+    found: "Gefunden!",
+    found_what: "Was hast du gefunden?",
+    found_day: "Tag",
+    yesterday: "gestern",
+    close: "Schließen",
+    found_saved: "{name} gespeichert, {day}",
+    found_exists: "{name} war schon gespeichert, {day}",
+    undo: "Rückgängig",
+    found_latest: "Letzte Funde",
+    remove: "Entfernen",
+    found_error: "Speichern fehlgeschlagen: {error}",
+    own_finds: "eigene Funde",
   },
 };
 
@@ -269,14 +317,51 @@ export function flushText(lang, state) {
   return days <= 0 ? t(lang, "flush_now") : t(lang, "flush_in", { d: days });
 }
 
-export function bestText(lang, isoDate, score, today = new Date()) {
+export function bestText(lang, isoDate, score, today = new Date(), hass = undefined) {
   if (!isoDate || isoDate === "unknown" || isoDate === "unavailable") return "";
   const day = new Date(`${isoDate}T12:00:00`);
   const sameDay = day.toDateString() === today.toDateString();
   const label = sameDay
     ? t(lang, "today")
-    : day.toLocaleDateString(lang || "en", { weekday: "short", day: "numeric", month: "numeric" });
+    : formatDay(hass ?? { language: lang }, isoDate, true);
   return `${t(lang, "best")}: ${label}${score != null ? ` · ${score}` : ""}`;
+}
+
+/** ISO date in Home Assistant's own time zone, because the integration counts days in it. */
+export function isoDay(hass, date = new Date()) {
+  const timeZone = hass?.config?.time_zone;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** ISO date moved by whole days. */
+export function shiftDay(iso, days) {
+  const date = new Date(`${iso}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** A date in the format the user chose in Home Assistant. Short: weekday and no year. */
+export function formatDay(hass, iso, short = false) {
+  const date = new Date(`${iso}T12:00:00Z`);
+  const format = hass?.locale?.date_format;
+  const lang = format === "system" ? undefined : hass?.locale?.language || hass?.language || "en";
+  const formatter = new Intl.DateTimeFormat(lang, {
+    timeZone: "UTC", month: "numeric", day: "numeric",
+    ...(short ? { weekday: "short" } : { year: "numeric" }),
+  });
+  const order = { DMY: ["day", "month", "year"], MDY: ["month", "day", "year"], YMD: ["year", "month", "day"] }[format];
+  if (!order) return formatter.format(date);
+  const parts = formatter.formatToParts(date);
+  const value = (type) => parts.find((p) => p.type === type)?.value;
+  // The separator is the text right after the first number.
+  const first = parts.findIndex((p) => p.type === "day" || p.type === "month" || p.type === "year");
+  const separator = parts[first + 1]?.value.trim() || "/";
+  const day = order.map(value).filter(Boolean).join(separator);
+  return short ? `${value("weekday")} ${day}` : day;
 }
 
 function esc(value) {
@@ -320,6 +405,34 @@ const STYLE = `
   .offseason svg { display: block; width: 100%; height: 120px; }
   .offseason.msg { padding: 10px 2px 2px; }
   .offseason.msg b { display: block; font-weight: 500; }
+  .finds { margin-top: 12px; }
+  .finds[hidden] { display: none; }
+  .finds button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+  .finds .open { width: 100%; min-height: 44px; border-radius: 12px; font-weight: 500;
+                 background: rgba(46,125,50,.15); color: var(--success-color, #2e7d32); }
+  .finds .panel { border-top: 1px solid var(--divider-color, #e0e0e0); padding-top: 12px; }
+  .finds .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .finds .top b { font-weight: 500; }
+  .finds .link { min-height: 44px; min-width: 44px; padding: 0 8px; color: var(--primary-color, #03a9f4); }
+  .finds label { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px;
+                 color: var(--secondary-text-color); font-size: 0.9em; }
+  .finds select { font: inherit; min-height: 44px; flex: 1; padding: 0 8px; border-radius: 8px;
+                  color: var(--primary-text-color); border: 1px solid var(--divider-color, #e0e0e0);
+                  background: var(--card-background-color, #fff); }
+  .finds .species { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .finds .species button { display: flex; flex-direction: column; align-items: center; gap: 4px;
+                           padding: 10px 4px; border-radius: 12px; font-size: 0.8em;
+                           overflow-wrap: anywhere; background: var(--secondary-background-color); }
+  .finds .species button[aria-disabled="true"] { opacity: .5; cursor: default; }
+  .finds button:focus-visible, .finds select:focus-visible {
+    outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .finds .status { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                   min-height: 24px; margin-top: 8px; font-size: 0.9em; }
+  .finds .status.error { color: var(--error-color, #db4437); }
+  .finds .label { font-size: 0.78em; color: var(--secondary-text-color); margin-top: 8px; }
+  .finds .find { display: flex; align-items: center; gap: 8px; font-size: 0.9em; }
+  .finds .find .icon, .finds .find .icon svg { width: 22px; height: 22px; }
+  .finds .find span:nth-child(2) { flex: 1; }
   .offseason.msg span { font-size: 0.85em; color: var(--secondary-text-color); }
 `;
 
@@ -334,7 +447,7 @@ class ForagingConditionsCard extends HTMLElement {
   }
 
   setConfig(config) {
-    this._config = { show_history: true, hide_out_of_season: false, ...config };
+    this._config = { show_history: true, hide_out_of_season: false, show_find_button: true, ...config };
     if (this._hass) this._render();
   }
 
@@ -368,7 +481,14 @@ class ForagingConditionsCard extends HTMLElement {
 
   _render() {
     if (!this._config || !this._hass) return;
-    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (!this.shadowRoot) {
+      // Sensor updates redraw only .main. The find panel stays untouched beside it,
+      // so an update never closes an open day list.
+      this.attachShadow({ mode: "open" });
+      this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+        <ha-card><div class="main"></div><div class="finds"></div></ha-card>`;
+    }
+    const main = this.shadowRoot.querySelector(".main");
     const lang = this._hass.locale?.language || this._hass.language || "en";
     const deviceId = this._deviceId();
     const ents = discover(this._hass, deviceId);
@@ -376,8 +496,8 @@ class ForagingConditionsCard extends HTMLElement {
     const title = this._config.title ?? device?.name_by_user ?? device?.name ?? t(lang, "title");
 
     if (!deviceId || Object.keys(ents.index).length === 0) {
-      this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>
-        <div class="empty">${esc(t(lang, "no_device"))}</div></ha-card>`;
+      main.innerHTML = `<div class="empty">${esc(t(lang, "no_device"))}</div>`;
+      this._updateFinds(lang, undefined, []);
       return;
     }
 
@@ -391,8 +511,10 @@ class ForagingConditionsCard extends HTMLElement {
         if (this._config.hide_out_of_season && !inSeason) return "";
         const best = this._state(ents.best[g]);
         const name = t(lang, `group_${g}`);
+        const change = score - Number(st?.attributes?.base_score ?? score);
+        const own = inSeason && change ? ` · ${t(lang, "own_finds")} ${change > 0 ? "+" : ""}${change}` : "";
         const sub = inSeason
-          ? bestText(lang, best?.state, best?.attributes?.score)
+          ? bestText(lang, best?.state, best?.attributes?.score, new Date(), this._hass) + own
           : t(lang, "out_of_season");
         const pct = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
         return `
@@ -456,20 +578,175 @@ class ForagingConditionsCard extends HTMLElement {
         <div class="bars">${bars}</div></div>`;
     }
 
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
-      <ha-card>
+    main.innerHTML = `
         <div class="header">
           <div class="title">${esc(title)}</div>
           ${flush ? `<div class="chip ${flushOn ? "on" : ""}" data-entity="${esc(ents.flush)}">${esc(flushText(lang, flush.state))}</div>` : ""}
         </div>
         <div class="stats">${stats}</div>
         ${body}
-        ${history}
-      </ha-card>`;
+        ${history}`;
+    this._updateFinds(lang, deviceId, wanted.filter((g) => ents.index[g]));
 
-    this.shadowRoot.querySelectorAll("[data-entity]").forEach((el) => {
+    main.querySelectorAll("[data-entity]").forEach((el) => {
       el.addEventListener("click", () => this._moreInfo(el.dataset.entity));
     });
+  }
+
+  /** Draw the find panel only when something it depends on has changed. */
+  _updateFinds(lang, deviceId, groups) {
+    const supported = Boolean(this._hass.services?.[DOMAIN]?.log_find);
+    const show = Boolean(deviceId) && this._config.show_find_button && supported;
+    const key = JSON.stringify([show, lang, deviceId, groups, this._hass.locale?.date_format]);
+    if (this._findsKey === key) return;
+    if (!show || this._findsDevice !== deviceId) this._panel = { open: false };
+    this._findsKey = key;
+    this._findsDevice = deviceId;
+    this._findsGroups = groups;
+    this._finds = this.shadowRoot.querySelector(".finds");
+    this._finds.hidden = !show;
+    if (show) this._renderFinds();
+    else this._finds.innerHTML = "";
+  }
+
+  _call(service, data, response) {
+    return this._hass.callWS({
+      type: "call_service",
+      domain: DOMAIN,
+      service,
+      service_data: { device_id: this._findsDevice, ...data },
+      ...(response ? { return_response: true } : {}),
+    });
+  }
+
+  _dayLabel(iso) {
+    const lang = this._hass.locale?.language || this._hass.language || "en";
+    const today = isoDay(this._hass);
+    const day = formatDay(this._hass, iso);
+    if (iso === today) return `${t(lang, "today")} ${day}`;
+    if (iso === shiftDay(today, -1)) return `${t(lang, "yesterday")} ${day}`;
+    return day;
+  }
+
+  async _loadFinds() {
+    const device = this._findsDevice;
+    try {
+      const result = await this._call("get_finds", {}, true);
+      if (device === this._findsDevice) this._panel.latest = (result?.response?.finds || []).slice(0, 5);
+    } catch (err) {
+      this._panel.latest = [];
+    }
+  }
+
+  async _change(action) {
+    if (this._panel.busy) return;
+    const panel = this._panel;
+    panel.busy = true;
+    this._renderFinds();
+    try {
+      panel.status = await action();
+      await this._loadFinds();
+    } catch (err) {
+      panel.status = { error: err?.message || String(err) };
+    }
+    panel.busy = false;
+    this._renderFinds();
+  }
+
+  _saveFind(group) {
+    const { day } = this._panel;
+    return this._change(async () => {
+      const { response } = await this._call("log_find", { group, date: day }, true);
+      return { group, day, created: response.created, id: response.find.id };
+    });
+  }
+
+  _removeFind(id) {
+    return this._change(async () => {
+      await this._call("remove_find", { find_id: id });
+      return undefined;
+    });
+  }
+
+  /** Redraw, and give the keyboard focus back to the same button. */
+  _renderFinds() {
+    const active = this.shadowRoot.activeElement;
+    const inside = active && this._finds.contains(active);
+    this._drawFinds();
+    if (!inside) return;
+    const group = active.dataset.group;
+    const same = group && this._finds.querySelector(`[data-group="${group}"]`);
+    (same || this._finds.querySelector(".close, .open"))?.focus();
+  }
+
+  _drawFinds() {
+    const lang = this._hass.locale?.language || this._hass.language || "en";
+    const root = this._finds;
+    const panel = this._panel;
+    const text = (key, vars) => esc(t(lang, key, vars));
+    if (!panel.open) {
+      root.innerHTML = `<button type="button" class="open">${text("found")}</button>`;
+      root.querySelector(".open").addEventListener("click", async () => {
+        this._panel = { open: true, day: isoDay(this._hass) };
+        this._renderFinds();
+        await this._loadFinds();
+        this._renderFinds();
+      });
+      return;
+    }
+
+    const today = isoDay(this._hass);
+    const { day } = panel;
+    const days = Array.from({ length: 31 }, (_, i) => shiftDay(today, -i));
+    const status = panel.status;
+    let message = "";
+    if (status?.error) message = text("found_error", { error: status.error });
+    else if (status) {
+      message = text(status.created ? "found_saved" : "found_exists", {
+        name: t(lang, `group_${status.group}`),
+        day: formatDay(this._hass, status.day),
+      });
+    }
+    const latest = (panel.latest || [])
+      .map(
+        (f) => `<div class="find"><span class="icon" aria-hidden="true">${ICON_SVG[f.group] || ""}</span>
+          <span>${text(`group_${f.group}`)} · ${esc(formatDay(this._hass, f.date))}</span>
+          <button type="button" class="link remove" data-find="${esc(f.id)}" aria-label="${text("remove")}: ${text(`group_${f.group}`)} ${esc(formatDay(this._hass, f.date))}">${text("remove")}</button></div>`,
+      )
+      .join("");
+
+    root.innerHTML = `<div class="panel">
+      <div class="top"><b>${text("found_what")}</b>
+        <button type="button" class="link close">${text("close")}</button></div>
+      <label>${text("found_day")}<select>${days
+        .map((d) => `<option value="${d}"${d === day ? " selected" : ""}>${esc(this._dayLabel(d))}</option>`)
+        .join("")}</select></label>
+      <div class="species">${this._findsGroups
+        .map(
+          (g) => `<button type="button" data-group="${esc(g)}"${panel.busy ? ' aria-disabled="true"' : ""}>
+            <span class="icon" aria-hidden="true">${ICON_SVG[g] || ""}</span>${text(`group_${g}`)}</button>`,
+        )
+        .join("")}</div>
+      <div class="status${status?.error ? " error" : ""}" role="status"><span>${message}</span>${
+        status?.created ? `<button type="button" class="link undo">${text("undo")}</button>` : ""
+      }</div>
+      ${latest ? `<div class="label">${text("found_latest")}</div>${latest}` : ""}
+    </div>`;
+
+    root.querySelector("select").addEventListener("change", (ev) => {
+      panel.day = ev.target.value;
+    });
+    root.querySelector(".close").addEventListener("click", () => {
+      this._panel = { open: false };
+      this._renderFinds();
+    });
+    root.querySelectorAll("[data-group]").forEach((el) =>
+      el.addEventListener("click", () => this._saveFind(el.dataset.group)),
+    );
+    root.querySelector(".undo")?.addEventListener("click", () => this._removeFind(status.id));
+    root.querySelectorAll("[data-find]").forEach((el) =>
+      el.addEventListener("click", () => this._removeFind(el.dataset.find)),
+    );
   }
 }
 
@@ -488,6 +765,7 @@ const EDITOR_SCHEMA = [
   },
   { name: "show_history", selector: { boolean: {} } },
   { name: "hide_out_of_season", selector: { boolean: {} } },
+  { name: "show_find_button", selector: { boolean: {} } },
 ];
 
 const EDITOR_LABELS = {
@@ -497,6 +775,7 @@ const EDITOR_LABELS = {
     groups: "Groups to show (empty = all)",
     show_history: "Show rain and frost history",
     hide_out_of_season: "Hide groups that are out of season",
+    show_find_button: "Show the \"I found some!\" button",
   },
   fi: {
     device_id: "Metsä (laite)",
@@ -504,6 +783,7 @@ const EDITOR_LABELS = {
     groups: "Näytettävät lajit (tyhjä = kaikki)",
     show_history: "Näytä sade- ja hallahistoria",
     hide_out_of_season: "Piilota lajit, joiden kausi ei ole käynnissä",
+    show_find_button: "Näytä Löysin!-painike",
   },
   sv: {
     device_id: "Skog (enhet)",
@@ -511,6 +791,7 @@ const EDITOR_LABELS = {
     groups: "Grupper att visa (tom = alla)",
     show_history: "Visa regn- och frosthistorik",
     hide_out_of_season: "Dölj grupper som är utanför säsong",
+    show_find_button: "Visa knappen \"Jag hittade!\"",
   },
   de: {
     device_id: "Wald (Gerät)",
@@ -518,6 +799,7 @@ const EDITOR_LABELS = {
     groups: "Angezeigte Gruppen (leer = alle)",
     show_history: "Regen- und Frostverlauf anzeigen",
     hide_out_of_season: "Gruppen ohne Saison ausblenden",
+    show_find_button: "Schaltfläche \"Gefunden!\" anzeigen",
   },
 };
 
@@ -556,7 +838,7 @@ class ForagingConditionsCardEditor extends HTMLElement {
     }
     this._form.hass = this._hass;
     this._form.schema = EDITOR_SCHEMA;
-    this._form.data = { show_history: true, hide_out_of_season: false, ...this._config };
+    this._form.data = { show_history: true, hide_out_of_season: false, show_find_button: true, ...this._config };
   }
 }
 

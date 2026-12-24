@@ -8,6 +8,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     LocationSelector,
     SelectSelector,
     SelectSelectorConfig,
@@ -20,6 +21,7 @@ from .const import (
     ALL_GROUPS,
     CONF_DATA_SOURCE,
     CONF_GROUPS,
+    CONF_PERSONAL_INDEX,
     DATA_SOURCES,
     DEFAULT_NAME,
     DOMAIN,
@@ -126,6 +128,10 @@ class ForagingOptionsFlow(OptionsFlow):
                         translation_key=CONF_DATA_SOURCE,
                     )
                 ),
+                vol.Required(
+                    CONF_PERSONAL_INDEX,
+                    default=self.config_entry.options.get(CONF_PERSONAL_INDEX, True),
+                ): BooleanSelector(),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)
