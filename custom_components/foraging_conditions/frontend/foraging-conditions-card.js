@@ -842,19 +842,10 @@ class ForagingConditionsCardEditor extends HTMLElement {
   }
 }
 
-/** Define the elements in the registry that is in use now. Returns false if they were there. */
-export function register() {
-  if (customElements.get("foraging-conditions-card")) return false;
+const registerCard = () => {
+  if (customElements.get("foraging-conditions-card")) return;
   customElements.define("foraging-conditions-card", ForagingConditionsCard);
   customElements.define("foraging-conditions-card-editor", ForagingConditionsCardEditor);
-  return true;
-}
-
-if (register()) {
-  // Home Assistant replaces the element registry while it starts. If this file loads
-  // first, the new registry does not know the card and the dashboard shows
-  // "Configuration error", so check again once Home Assistant itself is defined.
-  customElements.whenDefined("home-assistant").then(register);
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "foraging-conditions-card",
@@ -868,4 +859,12 @@ if (register()) {
     "color:#fff;background:#2e5e3e;font-weight:700",
     "color:#2e5e3e;background:#f0a828",
   );
+};
+
+// Home Assistant swaps window.customElements for its own registry while it starts, and a
+// card defined before that is lost ("Custom element doesn't exist"). So wait for the app.
+if (document.querySelector("home-assistant") && !customElements.get("home-assistant")) {
+  customElements.whenDefined("home-assistant").then(registerCard);
+} else {
+  registerCard();
 }
