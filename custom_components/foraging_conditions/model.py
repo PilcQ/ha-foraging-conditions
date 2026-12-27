@@ -1,11 +1,12 @@
 """Scoring model: pure functions, no Home Assistant imports.
 
 Berries: 100 x season gate x min(weighted factor sum, cap) + bonus.
-Mushrooms: 100 x season (0..1) x min(weighted factor sum, limiting-factor cap)
-x frost and heat multipliers. The cap is twice the weaker of the rain and warmth
-scores, so no rain means no mushrooms. Everything is clamped to 0..100 and every
-factor is scored 0..1 with a trapezoid. The mushroom numbers were fitted to
-public finds (GBIF, 2016-2025) and ERA5 weather, and checked on separate places.
+Mushrooms: 100 x season (0..1, faded out by winter frost) x min(weighted factor
+sum, limiting-factor cap) x frost and heat multipliers. The cap is twice the weaker
+of the rain and warmth scores, so no rain means no mushrooms. Everything is clamped
+to 0..100 and every factor is scored 0..1 with a trapezoid. The mushroom numbers were
+fitted to public finds (GBIF, 2016-2025) and ERA5 weather, and checked on separate
+places.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from .api import DayWeather
 
 # Raise by one when scores change, so that logged finds are scored again.
-MODEL_VERSION = 3
+MODEL_VERSION = 4
 
 INF = float("inf")
 DEGREE_DAY_BASE = 5.0
@@ -38,6 +39,11 @@ FROST_C = -2.0
 HEAT_C = 28.0
 SOAKING_RAIN_MM = 5.0
 SUPPORTED_LAT = (35.0, 70.0)
+# Freezing degree days (sum of daily means below 0 °C) that end the mushroom season.
+# Finds go on after a cold snap of up to about 35, so the season fades, not stops.
+WINTER_FDD = (10.0, 40.0)
+# The forecast request always brings 92 past days, so this window is always known.
+WINTER_WINDOW_DAYS = 90
 # Berries ripen on a smaller degree-day sum where summers are cold. The published
 # limits hold as they are where a year brings about REFERENCE_ANNUAL_DD.
 REFERENCE_ANNUAL_DD = 1600.0
@@ -213,6 +219,15 @@ class Series:
                 return True
         return False
 
+    def freezing_degree_days(self, i: int) -> float:
+        """Frost sum of the last 90 days, not counting the spring before the season.
+
+        It keeps its value through a thaw and over New Year.
+        """
+        since_midsummer = (season_day(self.days[i].day, self.latitude) - 183) % 365 + 1
+        window = self.window(i, min(WINTER_WINDOW_DAYS, since_midsummer))
+        return sum(max(0.0, -d.temp_mean) for d in window if d.temp_mean is not None)
+
     def cold_shock(self, i: int, lag_from: int = 7, lag_to: int = 14) -> bool:
         """Weekly mean air temperature fell below 14 C between 7 and 14 days ago."""
         for back in range(lag_from, lag_to + 1):
@@ -234,13 +249,19 @@ def season_day(day: date, latitude: float) -> int:
 def _calendar_season(series: Series, i: int, start: int, full: int) -> Factor:
     """Mushroom season by calendar: builds up from `start` to `full`, fades in early spring.
 
-    Frost, snow and cold end the season earlier where winters are cold; where they
-    are mild (Mediterranean, California) it goes on past New Year.
+    Winter frost ends the season earlier where winters are cold (see `_winter`); where
+    they are mild (Mediterranean, California) it goes on past New Year.
     """
     number = season_day(series.days[i].day, series.latitude)
     rising = trapezoid(number, start, full, INF, INF)
     carried_over = trapezoid(number, -INF, -1, 60, 100)
     return Factor(number, max(rising, carried_over), "day")
+
+
+def _winter(series: Series, i: int) -> Factor:
+    """Fades to 0 as winter frost adds up, so a midwinter thaw does not reopen the season."""
+    frost = series.freezing_degree_days(i)
+    return Factor(frost, trapezoid(frost, -INF, -1, *WINTER_FDD), "°Cd")
 
 
 def _limiting(*scores: float) -> float:
@@ -267,6 +288,7 @@ def _mushroom_index(
     season: Factor,
     weights: tuple[float, float, float],
     bonus: float = 0.0,
+    ends_in_winter: bool = True,
 ) -> IndexResult:
     """Shared shape of the mushroom indexes, fitted to public finds 2016-2025.
 
@@ -289,6 +311,10 @@ def _mushroom_index(
         "frost_nights_7d": Factor(frosty, frost_factor if frosty >= frost_limit else 1.0),
         "season": season,
     }
+    season_score = season.score
+    if ends_in_winter:
+        f["freezing_degree_days"] = _winter(series, i)
+        season_score *= f["freezing_degree_days"].score
     long_score, air_score = f[f"rain_{rain_days}d"].score, f["air_temp_20d"].score
     raw = (
         w_long * long_score
@@ -299,10 +325,10 @@ def _mushroom_index(
     raw = min(raw, _limiting(long_score, air_score))
     raw *= f["frost_nights_7d"].score
     raw *= max(0.4, 1.0 - heat_step * series.hot_days(i, 7))
-    gate = season.score > 0 and soil is not None and soil > 2 and not series.snow_cover(i)
+    gate = season_score > 0 and soil is not None and soil > 2 and not series.snow_cover(i)
     if raw <= 0:
         bonus = 0.0
-    return IndexResult(_finish((raw + bonus) * season.score, 1.0, gate), gate, f)
+    return IndexResult(_finish((raw + bonus) * season_score, 1.0, gate), gate, f)
 
 
 def chanterelle(series: Series, i: int) -> IndexResult:
@@ -385,6 +411,7 @@ def morel(series: Series, i: int) -> IndexResult:
         heat_step=0.05,
         season=Factor(dd, trapezoid(dd, 0, 60, 260, 550), "°Cd"),
         weights=(0.6, 0.1, 0.2),
+        ends_in_winter=False,
     )
 
 
