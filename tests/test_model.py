@@ -100,6 +100,57 @@ def test_mushroom_season_follows_the_calendar(group) -> None:
     assert score(date(2026, 11, 20), -40) == 0  # southern spring
 
 
+def _after_winter(end: date, thaw_days: int = 10) -> list:
+    """Mild autumn, three weeks of frost (66 freezing degree days), then a wet thaw."""
+    winter_end = end - timedelta(days=thaw_days)
+    autumn = make_days(winter_end - timedelta(days=22), 60, tmean=8, soil=8, rain=3)
+    winter = make_days(winter_end, 22, tmean=-3, soil=-1, ground_min=-6, rain=2, snow=0.1)
+    thaw = make_days(end, thaw_days, tmean=5, soil=4, ground_min=1, rain=4)
+    return autumn + winter + thaw
+
+
+@pytest.mark.parametrize(
+    ("end", "latitude"),
+    [(date(2026, 12, 27), 60.7), (date(2027, 1, 5), 60.7), (date(2026, 6, 27), -45)],
+)
+@pytest.mark.parametrize("group", ["chanterelle", "bolete", "autumn_mushrooms", "milk_cap"])
+def test_winter_thaw_does_not_reopen_mushrooms(group, end, latitude) -> None:
+    """Seen on 27 December 2026: autumn mushrooms 65, best day 92 after New Year."""
+    days = _after_winter(end)
+    result = compute(group, Series(days, latitude), len(days) - 1)
+    assert not result.in_season
+    assert result.score == 0
+
+
+@pytest.mark.parametrize(("tmean", "low", "high"), [(-0.8, 90, 100), (-2.5, 40, 60)])
+def test_short_frost_only_lowers_autumn_mushrooms(tmean, low, high) -> None:
+    """8 and 25 freezing degree days: a cold snap does not end the season."""
+    days = make_days(date(2026, 12, 27), 90, tmean=6, soil=5, ground_min=1, rain=4)
+    for k in range(-40, -30):
+        days[k] = replace(days[k], temp_mean=tmean)
+    result = compute("autumn_mushrooms", Series(days, LAT), 89)
+    assert result.in_season
+    assert low <= result.score <= high
+
+
+def test_mild_winter_keeps_autumn_mushrooms_open() -> None:
+    days = make_days(date(2027, 1, 20), 110, tmean=8, soil=8, ground_min=2, rain=4)
+    assert compute("autumn_mushrooms", Series(days, 44.0), 109).score >= 90
+
+
+def test_last_spring_frost_does_not_count_as_winter() -> None:
+    spring = make_days(date(2026, 6, 30), 60, tmean=-3, rain=3)
+    summer = make_days(date(2026, 7, 25), 25, tmean=14, rain=4)
+    result = compute("chanterelle", Series(spring + summer, LAT), 84)
+    assert result.factors["freezing_degree_days"].value == 0
+
+
+def test_morels_ignore_the_past_winter() -> None:
+    winter = make_days(date(2026, 4, 1), 60, tmean=-5, rain=2)
+    spring = make_days(date(2026, 5, 11), 40, tmean=9, soil=8, rain=3)
+    assert compute("morel", Series(winter + spring, LAT), 99).score >= 80
+
+
 def test_season_day_hemispheres() -> None:
     assert season_day(date(2026, 1, 1), 60) == 1
     assert season_day(date(2026, 12, 31), 60) == 365

@@ -69,10 +69,10 @@ The `rain_14d` sensor shows the distance to the nearest FMI station for each mea
 
 | Sensor | Unit | Description |
 | --- | --- | --- |
-| Chanterelle index | 0–100 | 26-day and 7-day rain, 20-day air temperature, dry spell, frost, time of year |
-| Bolete index | 0–100 | 26-day and 7-day rain, 20-day air temperature, dry spell, frost, time of year; bonus after a cold-shock trigger |
-| Autumn mushroom index | 0–100 | 35-day and 7-day rain, cool 20-day air temperature, time of year; tolerant of light frost |
-| Milk cap index | 0–100 | 35-day and 7-day rain, cool 20-day air temperature, frost, time of year |
+| Chanterelle index | 0–100 | 26-day and 7-day rain, 20-day air temperature, dry spell, frost, time of year, winter frost sum |
+| Bolete index | 0–100 | 26-day and 7-day rain, 20-day air temperature, dry spell, frost, time of year, winter frost sum; bonus after a cold-shock trigger |
+| Autumn mushroom index | 0–100 | 35-day and 7-day rain, cool 20-day air temperature, time of year, winter frost sum; tolerant of light frost |
+| Milk cap index | 0–100 | 35-day and 7-day rain, cool 20-day air temperature, frost, time of year, winter frost sum |
 | Morel index | 0–100 | Spring only (best at 60–260 °Cd, over by 550 °Cd): 35-day and 7-day rain, cool 20-day air temperature |
 | Bilberry index | 0–100 | Ripeness from growing degree days, rain, heat; capped after frost at flowering |
 | Lingonberry index | 0–100 | Ripeness from growing degree days until winter (a week of snow, or a 10-day mean below 0 °C); frost at flowering caps it, first autumn frost adds a bonus |
@@ -88,7 +88,7 @@ Data refreshes every 3 hours.
 
 ## How the score works
 
-Each index multiplies a season score by a weighted sum of factor scores. Each factor is scored 0–1: 0 below a minimum and 1 across an ideal band; temperatures fall back to 0 above a maximum, but heavy rain never lowers a mushroom score. The mushroom season builds up over the summer by calendar (shifted by half a year in the southern hemisphere), and morels follow degree days. For mushrooms, the weaker of rain and warmth also caps the total, so a warm but dry week stays near 0. Frost and late spring frost lower the cap.
+Each index multiplies a season score by a weighted sum of factor scores. Each factor is scored 0–1: 0 below a minimum and 1 across an ideal band; temperatures fall back to 0 above a maximum, but heavy rain never lowers a mushroom score. The mushroom season builds up over the summer by calendar (shifted by half a year in the southern hemisphere), and morels follow degree days. It ends when winter comes: the score fades as frost adds up (10–40 freezing degree days, the sum of daily means below 0 °C) and stays at 0 through a midwinter thaw. Where winters are mild, the season goes on past New Year. For mushrooms, the weaker of rain and warmth also caps the total, so a warm but dry week stays near 0. Frost and late spring frost lower the cap.
 
 The mushroom thresholds were fitted to public finds from 2016–2025 (GBIF, including iNaturalist) in Europe, North America, Asia and Oceania, compared with how many plant observations people made in the same place, and checked on places left out of the fitting. Time of year explains most of the result; within the same weeks of the year, weather picks the better year only moderately well (about 60% of comparisons, where 50% is chance). Berry thresholds come from Swedish phenology data. Bilberry and lingonberry limits are scaled to the local climate (the mean degree-day sum of the last three full years), because berries ripen on less warmth where summers are cold.
 
