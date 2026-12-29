@@ -62,7 +62,7 @@ class FmiDaily:
     distances: dict[str, float] = field(default_factory=dict)  # nearest station per parameter
 
 
-def parse_daily(xml_text: str, latitude: float, longitude: float) -> FmiDaily:
+def parse_daily(xml_text: str | bytes, latitude: float, longitude: float) -> FmiDaily:
     """Parse a daily::simple response, keeping the nearest station per value."""
     try:
         root = ET.fromstring(xml_text)
@@ -154,10 +154,11 @@ class FmiClient:
             async with self._session.get(
                 FMI_WFS_URL, params=params, timeout=aiohttp.ClientTimeout(total=60)
             ) as resp:
-                text = await resp.text()
+                # The body and the URL can name the forest's location: keep them out of errors.
                 if resp.status != 200:
-                    raise FmiError(f"HTTP {resp.status}: {text[:200]}")
+                    raise FmiError(f"HTTP {resp.status}")
+                body = await resp.read()
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise FmiError(str(err) or type(err).__name__) from err
+            raise FmiError(type(err).__name__) from None
         # Thousands of XML elements: too slow for the event loop.
-        return await asyncio.to_thread(parse_daily, text, latitude, longitude)
+        return await asyncio.to_thread(parse_daily, body, latitude, longitude)

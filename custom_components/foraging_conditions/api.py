@@ -6,6 +6,7 @@ import asyncio
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
+import json
 from typing import Any
 
 import aiohttp
@@ -148,15 +149,20 @@ class OpenMeteoClient:
                 async with self._session.get(
                     url, params=params, timeout=aiohttp.ClientTimeout(total=60)
                 ) as resp:
+                    # The body and the URL can name the forest's location: keep them out of errors.
                     if resp.status != 200:
-                        text = await resp.text()
-                        raise OpenMeteoError(f"HTTP {resp.status}: {text[:200]}")
-                    return await resp.json()
+                        raise OpenMeteoError(f"HTTP {resp.status}")
+                    body = await resp.read()
+                # Months of hourly values: decode off the event loop.
+                return await asyncio.to_thread(json.loads, body)
+            except ValueError:
+                raise OpenMeteoError("Response is not JSON") from None
             except (aiohttp.ClientError, TimeoutError) as err:
                 last_err = err
                 if attempt == 0:
                     await asyncio.sleep(RETRY_DELAY)
-        raise OpenMeteoError(str(last_err) or type(last_err).__name__) from last_err
+        # Only the type: the error text holds the request URL with the coordinates.
+        raise OpenMeteoError(type(last_err).__name__) from None
 
     async def async_get_forecast(
         self, latitude: float, longitude: float, today: date
@@ -174,7 +180,7 @@ class OpenMeteoClient:
                 "timezone": "auto",
             },
         )
-        return parse_forecast(payload, today)
+        return await asyncio.to_thread(parse_forecast, payload, today)
 
     async def async_get_archive(
         self, latitude: float, longitude: float, start: date, end: date
@@ -191,4 +197,4 @@ class OpenMeteoClient:
                 "timezone": "auto",
             },
         )
-        return parse_archive(payload)
+        return await asyncio.to_thread(parse_archive, payload)
