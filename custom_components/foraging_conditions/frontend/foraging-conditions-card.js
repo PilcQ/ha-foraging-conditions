@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.4.0";
+const CARD_VERSION = "0.4.1";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -852,7 +852,7 @@ const registerCard = () => {
     name: "Foraging Conditions",
     description: "Mushroom and berry indexes, best days, flush countdown and rain history.",
     preview: true,
-    documentationURL: "https://github.com/PilcQ/foraging-conditions-card",
+    documentationURL: "https://github.com/PilcQ/ha-foraging-conditions",
   });
   console.info(
     `%c FORAGING-CONDITIONS-CARD %c ${CARD_VERSION} `,
