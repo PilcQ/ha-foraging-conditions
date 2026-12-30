@@ -41,12 +41,19 @@ How good are the conditions in the forest right now? This integration turns free
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=PilcQ&repository=ha-foraging-conditions&category=integration)
 
-1. Click the button above, or open **Settings → Marketplace** and search for **Foraging Conditions**.
-2. Install it and restart Home Assistant.
+The Marketplace is built into Home Assistant 2026.11 and later.
+
+1. Click the button above. It opens **Foraging Conditions** in your own Home Assistant's Marketplace.
+2. Choose **Download** and restart Home Assistant.
+3. Continue with [Configuration](#configuration).
+
+New versions appear under **Settings → Updates**. The Release badge at the top shows the latest version, and the [release notes](https://github.com/PilcQ/ha-foraging-conditions/releases) list the changes.
 
 ### Manual
 
-Copy `custom_components/foraging_conditions` into your Home Assistant `config/custom_components` folder and restart.
+1. Download `foraging_conditions.zip` from the [latest release](https://github.com/PilcQ/ha-foraging-conditions/releases/latest).
+2. Unpack it into `config/custom_components/foraging_conditions` (create the folder if needed).
+3. Restart Home Assistant.
 
 ## Configuration
 
@@ -253,13 +260,16 @@ When you [report a problem](https://github.com/PilcQ/ha-foraging-conditions/issu
 
 Issues and pull requests are welcome. Good bug reports include your approximate location (latitude to one decimal is plenty) and what you found in the forest compared to the index.
 
+## Data sources
+
+- [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+- In Finland also the [Finnish Meteorological Institute](https://en.ilmatieteenlaitos.fi/open-data) (CC BY 4.0)
+
 ## Support
 
-More integrations and phone apps for Finland: [Kulppa Labs](https://www.kulppalabs.fi/home-assistant/).
+- Questions and bugs: [GitHub issues](https://github.com/PilcQ/ha-foraging-conditions/issues)
+- More integrations and phone apps for Finland: [Kulppa Labs](https://www.kulppalabs.fi/home-assistant/)
 
-If this integration helps you find a basket full of chanterelles, you can support its development:
+If this integration helps you find a basket full of chanterelles, you can [buy me a coffee](https://www.buymeacoffee.com/pilcq):
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-pilcq-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/pilcq)
-
-- Questions and bugs: [GitHub issues](https://github.com/PilcQ/ha-foraging-conditions/issues)
-- Weather data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and, in Finland, the [Finnish Meteorological Institute](https://en.ilmatieteenlaitos.fi/open-data) (CC BY 4.0)
