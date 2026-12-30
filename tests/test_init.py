@@ -11,6 +11,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -134,6 +135,33 @@ async def test_options_limit_groups(hass: HomeAssistant, frozen, mock_api) -> No
     rain = hass.states.get("sensor.forest_rain_last_14_days")
     assert float(rain.state) == pytest.approx(49.0)  # Open-Meteo only now
     assert "fmi_station_distance_km" not in rain.attributes
+
+
+async def test_deselected_groups_leave_the_registry(hass: HomeAssistant, frozen, mock_api) -> None:
+    entry = await _setup(hass)
+    registry = er.async_get(hass)
+
+    def keys() -> set[str]:
+        entries = er.async_entries_for_config_entry(registry, entry.entry_id)
+        return {e.unique_id.removeprefix(f"{entry.entry_id}_") for e in entries}
+
+    before = keys()
+    registry.async_update_entity(
+        "sensor.forest_chanterelle_index", new_entity_id="sensor.my_chanterelles"
+    )
+
+    hass.config_entries.async_update_entry(entry, options={CONF_GROUPS: ["bilberry"]})
+    await hass.async_block_till_done()
+    removed = {f"{kind}_{g}" for kind in ("index", "best_day") for g in ALL_GROUPS}
+    removed -= {"index_bilberry", "best_day_bilberry"}
+    assert keys() == before - removed
+    assert hass.states.get("sensor.my_chanterelles") is None
+
+    # Selecting the group again brings the sensor back with the user's own entity ID.
+    hass.config_entries.async_update_entry(entry, options={CONF_GROUPS: ALL_GROUPS})
+    await hass.async_block_till_done()
+    assert keys() == before
+    assert hass.states.get("sensor.my_chanterelles") is not None
 
 
 async def test_fmi_failure_falls_back(
