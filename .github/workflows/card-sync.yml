@@ -16,7 +16,7 @@ jobs:
     name: Bundled card matches latest card release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Compare with the latest release of PilcQ/foraging-conditions-card
         env:
           GH_TOKEN: ${{ github.token }}
