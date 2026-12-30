@@ -68,6 +68,8 @@ New versions appear under **Settings → Updates**. The Release badge at the top
 
    The same page has **Fit the indexes to my own finds** (on by default), see [Your own finds](#your-own-finds).
 
+   If you deselect a group, its index and best-day sensors are removed from Home Assistant. Your finds are kept, and the sensors come back when you select the group again.
+
 To rename a forest or move its pin, choose **Reconfigure** from its menu (⋮). Entity IDs and history stay the same.
 
 The `rain_14d` sensor shows the distance to the nearest FMI station for each measurement in its `fmi_station_distance_km` attribute.

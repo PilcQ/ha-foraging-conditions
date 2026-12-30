@@ -8,6 +8,7 @@ from datetime import date
 from typing import Any
 
 from homeassistant.components.sensor import (
+    DOMAIN as SENSOR_DOMAIN,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
@@ -15,11 +16,12 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import UnitOfPrecipitationDepth, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import ATTRIBUTION, ATTRIBUTION_FMI, DOMAIN
+from .const import ALL_GROUPS, ATTRIBUTION, ATTRIBUTION_FMI, DOMAIN
 from .coordinator import ForagingConfigEntry, ForagingCoordinator, ForagingData
 
 PARALLEL_UPDATES = 0
@@ -85,6 +87,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors from a config entry."""
     coordinator = entry.runtime_data
+    _remove_deselected_groups(hass, coordinator)
     entities: list[SensorEntity] = [
         ForagingIndexSensor(coordinator, group) for group in coordinator.groups
     ]
@@ -92,6 +95,17 @@ async def async_setup_entry(
     entities.append(ForagingFlushSensor(coordinator))
     entities += [ForagingWeatherSensor(coordinator, desc) for desc in WEATHER_SENSORS]
     async_add_entities(entities)
+
+
+def _remove_deselected_groups(hass: HomeAssistant, coordinator: ForagingCoordinator) -> None:
+    """Remove the registry entries of groups no longer selected under Configure."""
+    registry = er.async_get(hass)
+    entry_id = coordinator.config_entry.entry_id
+    for group in set(ALL_GROUPS) - set(coordinator.groups):
+        for key in (f"index_{group}", f"best_day_{group}"):
+            entity_id = registry.async_get_entity_id(SENSOR_DOMAIN, DOMAIN, f"{entry_id}_{key}")
+            if entity_id:
+                registry.async_remove(entity_id)
 
 
 class ForagingEntity(CoordinatorEntity[ForagingCoordinator]):
