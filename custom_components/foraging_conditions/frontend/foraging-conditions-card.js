@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.4.1";
+const CARD_VERSION = "0.4.2";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -327,6 +327,29 @@ export function bestText(lang, isoDate, score, today = new Date(), hass = undefi
   return `${t(lang, "best")}: ${label}${score != null ? ` · ${score}` : ""}`;
 }
 
+// The user's number format setting in Home Assistant; "language" uses the language itself.
+const NUMBER_LOCALES = {
+  comma_decimal: ["en-US"],
+  decimal_comma: ["de"],
+  space_comma: ["fr"],
+  quote_decimal: ["de-CH"],
+  none: ["en-US"],
+  system: undefined,
+};
+
+/** A number in the user's own format; anything else, such as "unavailable", as it is. */
+export function formatNumber(hass, value) {
+  const number = Number(value);
+  if (value == null || value === "" || !Number.isFinite(number)) return String(value ?? "");
+  const format = hass?.locale?.number_format;
+  const locales =
+    format in NUMBER_LOCALES ? NUMBER_LOCALES[format] : hass?.locale?.language || hass?.language || "en";
+  return new Intl.NumberFormat(locales, {
+    maximumFractionDigits: 2,
+    useGrouping: format !== "none",
+  }).format(number);
+}
+
 /** ISO date in Home Assistant's own time zone, because the integration counts days in it. */
 export function isoDay(hass, date = new Date()) {
   const timeZone = hass?.config?.time_zone;
@@ -552,9 +575,9 @@ class ForagingConditionsCard extends HTMLElement {
     const unit = (s) => s?.attributes?.unit_of_measurement || "";
 
     const stats = [
-      rain && `<span data-entity="${esc(ents.rain_14d)}">${esc(t(lang, "rain_14d"))}: ${esc(rain.state)} ${esc(unit(rain))}</span>`,
+      rain && `<span data-entity="${esc(ents.rain_14d)}">${esc(t(lang, "rain_14d"))}: ${esc(formatNumber(this._hass, rain.state))} ${esc(unit(rain))}</span>`,
       frost && `<span data-entity="${esc(ents.frost_nights_14d)}">${esc(t(lang, "frost"))}: ${esc(frost.state)} ${esc(t(lang, "nights"))}</span>`,
-      soil && `<span data-entity="${esc(ents.soil_temp_7d)}">${esc(t(lang, "soil"))}: ${esc(soil.state)} ${esc(unit(soil))}</span>`,
+      soil && `<span data-entity="${esc(ents.soil_temp_7d)}">${esc(t(lang, "soil"))}: ${esc(formatNumber(this._hass, soil.state))} ${esc(unit(soil))}</span>`,
     ]
       .filter(Boolean)
       .join("");
@@ -569,7 +592,7 @@ class ForagingConditionsCard extends HTMLElement {
           const h = Math.round((Number(mm) / max) * 36);
           const g = ground[day];
           const isFrost = g != null && Number(g) < -2;
-          return `<div class="day" title="${esc(day)}: ${esc(mm)} mm${g != null ? `, ${esc(g)} °C` : ""}">
+          return `<div class="day" title="${esc(formatDay(this._hass, day))}: ${esc(formatNumber(this._hass, mm))} mm${g != null ? `, ${esc(formatNumber(this._hass, g))} °C` : ""}">
             <div class="rain" style="height:${h}px"></div>
             <div class="frost">${isFrost ? "❄" : ""}</div></div>`;
         })
