@@ -18,6 +18,12 @@ DATA_SOURCES: Final = [SOURCE_AUTO, SOURCE_OPEN_METEO, SOURCE_FMI]
 
 DEFAULT_NAME: Final = "Foraging Conditions"
 UPDATE_INTERVAL: Final = timedelta(hours=3)
+# Used until every source has answered again.
+RETRY_INTERVAL: Final = timedelta(minutes=15)
+# Home Assistant waits for the first fetch when it starts, so that one is kept short (seconds).
+# Later fetches run in the background and only have the clients' own timeouts.
+STARTUP_FORECAST_LIMIT: Final = 30
+STARTUP_EXTRA_LIMIT: Final = 15
 
 FORECAST_URL: Final = "https://api.open-meteo.com/v1/forecast"
 ARCHIVE_URL: Final = "https://archive-api.open-meteo.com/v1/archive"

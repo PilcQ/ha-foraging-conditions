@@ -31,9 +31,15 @@ async def async_register_card(hass: HomeAssistant) -> None:
     if hass.http is None or DATA_EXTRA_MODULE_URL not in hass.data:
         _LOGGER.debug("Frontend not loaded; dashboard card not registered")
         return
+    # Set before the first await: several forests are set up at the same time, and
+    # registering the same path twice fails.
+    hass.data[DATA_REGISTERED] = True
     path = str(Path(__file__).parent / CARD_FILE)
-    version = await hass.async_add_executor_job(card_version)
-    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, path, False)])
+    try:
+        version = await hass.async_add_executor_job(card_version)
+        await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, path, False)])
+    except BaseException:
+        hass.data.pop(DATA_REGISTERED)
+        raise
     # The version in the query string makes browsers fetch a new card after an update.
     add_extra_js_url(hass, f"{CARD_URL}?v={version}")
-    hass.data[DATA_REGISTERED] = True
