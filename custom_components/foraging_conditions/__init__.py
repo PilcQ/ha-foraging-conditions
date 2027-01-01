@@ -13,6 +13,7 @@ from .const import DOMAIN
 from .coordinator import ForagingConfigEntry, ForagingCoordinator
 from .finds import FindLog
 from .frontend import async_register_card
+from .weather import WeatherStore
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -30,10 +31,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ForagingConfigEntry) -> 
     coordinator = ForagingCoordinator(hass, entry)
     await coordinator.finds.async_load()
     await coordinator.climate.async_load()
-    await coordinator.async_config_entry_first_refresh()
+    restored = await coordinator.async_restore()
+    if not restored:
+        await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    if restored:
+        # The stored weather is on show; the new one comes when the services answer.
+        entry.async_create_background_task(
+            hass, coordinator.async_refresh(), f"{DOMAIN} refresh", eager_start=False
+        )
     return True
 
 
@@ -47,6 +55,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ForagingConfigEntry) ->
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ForagingConfigEntry) -> None:
-    """Delete the finds and the climate normal together with the forest."""
+    """Delete the finds and the stored weather together with the forest."""
     await FindLog(hass, entry.entry_id).async_delete_file()
     await ClimateStore(hass, entry.entry_id).async_delete_file()
+    await WeatherStore(hass, entry.entry_id).async_delete_file()

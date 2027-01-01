@@ -38,7 +38,9 @@ INDEX = "sensor.forest_chanterelle_index"
 def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     # Only the integration's date is fixed: a frozen clock would also stop every timeout.
     now = datetime(2026, 8, 20, 12, tzinfo=dt_util.UTC)
-    monkeypatch.setattr(coordinator, "dt_util", SimpleNamespace(now=lambda: now))
+    monkeypatch.setattr(
+        coordinator, "dt_util", SimpleNamespace(now=lambda: now, utcnow=lambda: now)
+    )
     monkeypatch.setattr(api, "RETRY_DELAY", 0)
     monkeypatch.setattr(fmi, "EMPTY_RETRY_DELAY", 0)
     monkeypatch.setattr(coordinator, "STARTUP_FORECAST_LIMIT", 0.2)
@@ -138,12 +140,16 @@ async def test_failed_update_recovers_quickly(
     assert entry.runtime_data.update_interval == UPDATE_INTERVAL
 
     _answers(aioclient_mock, forecast={"exc": TimeoutError()})
+    before = hass.states.get(INDEX)
     await _wait(hass, UPDATE_INTERVAL)
-    assert hass.states.get(INDEX).state == STATE_UNAVAILABLE
+    # The last weather stays on show.
+    assert hass.states.get(INDEX).state == before.state != STATE_UNAVAILABLE
+    assert entry.runtime_data.missing == ["Open-Meteo forecast"]
+    assert entry.runtime_data.update_interval == RETRY_INTERVAL
 
     _answers(aioclient_mock)
     await _wait(hass, RETRY_INTERVAL)
-    assert hass.states.get(INDEX).state != STATE_UNAVAILABLE
+    assert entry.runtime_data.missing == []
     assert entry.runtime_data.update_interval == UPDATE_INTERVAL
 
 

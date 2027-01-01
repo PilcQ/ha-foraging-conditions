@@ -24,6 +24,8 @@ async def async_get_config_entry_diagnostics(
         "options": dict(entry.options),
         "last_update_success": coordinator.last_update_success,
         "last_error_type": type(error).__name__ if error else None,
+        "weather_updated": data.weather_updated.isoformat() if data.weather_updated else None,
+        "missing_sources": coordinator.missing,
         "supported_latitude": data.supported,
         "ripeness_scale": round(data.series.ripeness_scale, 2),
         "fmi_wanted": coordinator.use_fmi,

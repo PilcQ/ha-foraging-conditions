@@ -14,6 +14,8 @@ _LOGGER = logging.getLogger(__name__)
 
 CARD_FILE = "foraging-conditions-card.js"
 CARD_URL = f"/foraging_conditions/{CARD_FILE}"
+PICTURE_DIR = "pictures"
+PICTURE_URL = f"/foraging_conditions/{PICTURE_DIR}"
 DATA_REGISTERED = "foraging_conditions_card_registered"
 
 
@@ -34,10 +36,14 @@ async def async_register_card(hass: HomeAssistant) -> None:
     # Set before the first await: several forests are set up at the same time, and
     # registering the same path twice fails.
     hass.data[DATA_REGISTERED] = True
-    path = str(Path(__file__).parent / CARD_FILE)
+    folder = Path(__file__).parent
+    paths = [
+        StaticPathConfig(CARD_URL, str(folder / CARD_FILE), False),
+        StaticPathConfig(PICTURE_URL, str(folder / PICTURE_DIR), True),
+    ]
     try:
         version = await hass.async_add_executor_job(card_version)
-        await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, path, False)])
+        await hass.http.async_register_static_paths(paths)
     except BaseException:
         hass.data.pop(DATA_REGISTERED)
         raise

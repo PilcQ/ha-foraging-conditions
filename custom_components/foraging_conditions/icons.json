@@ -2,10 +2,10 @@
   "entity": {
     "sensor": {
       "index_chanterelle": {
-        "default": "mdi:mushroom"
+        "default": "mdi:basket"
       },
       "index_bolete": {
-        "default": "mdi:mushroom-outline"
+        "default": "mdi:basket"
       },
       "index_autumn_mushrooms": {
         "default": "mdi:leaf-maple"
@@ -53,7 +53,7 @@
         "default": "mdi:calendar-star"
       },
       "index_milk_cap": {
-        "default": "mdi:mushroom"
+        "default": "mdi:basket"
       },
       "best_day_milk_cap": {
         "default": "mdi:calendar-star"
