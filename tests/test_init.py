@@ -8,7 +8,13 @@ from pathlib import Path
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant import config_entries
-from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_NAME
+from homeassistant.const import (
+    CONF_LATITUDE,
+    CONF_LOCATION,
+    CONF_LONGITUDE,
+    CONF_NAME,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
@@ -306,3 +312,50 @@ async def test_missing_climate_history_keeps_published_limits(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.data.series.ripeness_scale == 1.0
+
+
+async def test_index_shows_the_species_unless_the_user_chose_an_icon(
+    hass: HomeAssistant, hass_client, frozen, mock_api
+) -> None:
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+
+    class Urls(set):
+        """Stands in for the frontend's URL manager."""
+
+    hass.data[DATA_EXTRA_MODULE_URL] = Urls()
+    await _setup(hass)
+    client = await hass_client()
+    for group in ALL_GROUPS:
+        resp = await client.get(f"/foraging_conditions/pictures/{group}.svg")
+        assert resp.status == 200
+        assert resp.content_type == "image/svg+xml"
+    index = "sensor.forest_chanterelle_index"
+    picture = hass.states.get(index).attributes["entity_picture"]
+    assert picture == "/foraging_conditions/pictures/chanterelle.svg"
+
+    er.async_get(hass).async_update_entity(index, icon="mdi:star")
+    await hass.async_block_till_done()
+    assert "entity_picture" not in hass.states.get(index).attributes
+
+
+def test_pictures_are_the_card_drawings() -> None:
+    folder = Path(__file__).parent.parent / "custom_components" / DOMAIN / "frontend"
+    card = (folder / "foraging-conditions-card.js").read_text(encoding="utf-8")
+    assert {p.stem for p in (folder / "pictures").glob("*.svg")} == set(ALL_GROUPS)
+    for path in (folder / "pictures").glob("*.svg"):
+        drawing = path.read_text(encoding="utf-8").strip()
+        assert drawing.replace(' xmlns="http://www.w3.org/2000/svg"', "") in card
+
+
+async def test_a_week_of_zeros_has_no_best_day(
+    hass: HomeAssistant, frozen, aioclient_mock: AiohttpClientMocker
+) -> None:
+    cold = forecast_payload(TODAY, tmean=-5.0, tmin=-9.0, tmax=-1.0, soil=-1.0, ground_min=-9.0)
+    aioclient_mock.get(FORECAST_URL, json=cold)
+    aioclient_mock.get(ARCHIVE_URL, json=archive_payload(date(2026, 1, 1), date(2026, 5, 19), 0.0))
+    aioclient_mock.get(FMI_URL, status=503)
+    await _setup(hass)
+    best = hass.states.get("sensor.forest_best_day_for_chanterelles")
+    assert best.state == STATE_UNKNOWN
+    assert best.attributes["score"] == 0
+    assert len(best.attributes["daily"]) == 8

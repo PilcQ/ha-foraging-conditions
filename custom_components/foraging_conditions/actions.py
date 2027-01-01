@@ -68,13 +68,13 @@ def _coordinator(call: ServiceCall) -> ForagingCoordinator:
     return entries[0].runtime_data
 
 
-def _as_dict(find: Find) -> dict[str, Any]:
+def _as_dict(find: Find, coordinator: ForagingCoordinator) -> dict[str, Any]:
     return {
         "id": find.id,
         "date": find.day,
         "group": find.group,
         "base_score": find.score,
-        "affects_index": find.usable,
+        "affects_index": find.usable and coordinator.personal_index,
     }
 
 
@@ -84,8 +84,14 @@ async def _log_find(call: ServiceCall) -> ServiceResponse:
     day = call.data.get(ATTR_DATE, today)
     if day > today:
         raise _error("future_date")
-    find, created = await coordinator.async_log_find(call.data[ATTR_GROUP], day)
-    return {"find": _as_dict(find), "created": created}
+    group = call.data[ATTR_GROUP]
+    before = coordinator.data.indexes.get(group)
+    find, created = await coordinator.async_log_find(group, day)
+    after = coordinator.data.indexes.get(group)
+    response = {"find": _as_dict(find, coordinator), "created": created}
+    if before and after:
+        response["index"] = {"before": before.score, "after": after.score}
+    return response
 
 
 async def _remove_find(call: ServiceCall) -> None:
@@ -94,7 +100,8 @@ async def _remove_find(call: ServiceCall) -> None:
 
 
 async def _get_finds(call: ServiceCall) -> ServiceResponse:
-    return {"finds": [_as_dict(f) for f in _coordinator(call).finds.newest_first()]}
+    coordinator = _coordinator(call)
+    return {"finds": [_as_dict(f, coordinator) for f in coordinator.finds.newest_first()]}
 
 
 @callback

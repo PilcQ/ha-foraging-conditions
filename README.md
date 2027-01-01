@@ -23,6 +23,7 @@ How good are the conditions in the forest right now? This integration turns free
 ## Features
 
 - **Eight foraging indexes (0–100):** chanterelle, bolete (porcini), autumn mushrooms (funnel chanterelle, hedgehog), milk caps, spring morels, bilberry / blueberry, lingonberry / cranberry and cloudberry.
+- **Always something to show:** the last weather is kept on disk, so the sensors work right after a restart and when a weather service is down.
 - **Explained scores:** every index shows what drives it as attributes, such as `rain_14d: 42.0 mm (1.00)` or `soil_temp_7d: 12.4 °C (0.90)`.
 - **Weather-driven seasons:** indexes drop to 0 out of season. The season comes from the weather (soil temperature, snow cover, growing degree days), so it works at any latitude without set dates.
 - **Measured data in Finland:** in Finland the integration uses the nearest [Finnish Meteorological Institute](https://en.ilmatieteenlaitos.fi/open-data) stations for past rain, temperatures, ground minimum and snow, instead of model estimates. Soil temperature and the forecast still come from Open-Meteo.
@@ -88,14 +89,16 @@ The `rain_14d` sensor shows the distance to the nearest FMI station for each mea
 | Bilberry index | 0–100 | Ripeness from growing degree days, rain, heat; capped after frost at flowering |
 | Lingonberry index | 0–100 | Ripeness from growing degree days until winter (a week of snow, or a 10-day mean below 0 °C); frost at flowering caps it, first autumn frost adds a bonus |
 | Cloudberry index | 0–100 | Early ripeness from growing degree days; frost at flowering hits hard |
-| Best day for chanterelles (and each other group) | date | Best day in the next 7 days; attributes `score`, `daily`, `trend` |
+| Best day for chanterelles (and each other group) | date | Best day in the next 7 days; attributes `score`, `daily`, `trend`. Unknown when every day scores 0, such as out of season |
 | Next mushroom flush | days | 0 = flush window open now, unknown = no soaking rain in the last 14 or next 7 days |
 | Rain last 7 / 14 days | mm | Sum of daily precipitation |
 | Ground frost nights last 14 days | nights | Nights with ground temperature below −2 °C |
 | Soil temperature 7-day mean | °C | Mean temperature at 6 cm depth |
 | Growing degree days | °Cd | Sum of (daily mean − 5 °C) since 1 January (1 July in the southern hemisphere) |
 
-Data refreshes every 3 hours. If a weather service does not answer, it is tried again every 15 minutes until it does. Home Assistant's start waits at most about 45 seconds for the weather services.
+Data refreshes every 3 hours. The latest weather is stored on disk. If a weather service does not answer, the sensors go on with the stored weather and its forecast, and the service is tried again every 15 minutes. The `weather_updated` attribute of the index sensors tells when the forecast last arrived. Home Assistant's start does not wait for the weather services, except right after you add a forest or move its pin (at most about 45 seconds).
+
+Each index sensor shows a drawing of its species. If you choose an icon of your own for a sensor, that is shown instead.
 
 ## How the score works
 
@@ -125,7 +128,7 @@ Every forest is different. Tap **I found some!** in the dashboard card, choose t
 - Each group in each forest learns only from its own finds.
 - Finds on days that already scored 70 or more confirm the model and change nothing.
 - An index never goes down because of your finds, and an out-of-season 0 stays 0.
-- Finds the model has no in-season score for, such as those from earlier years, are saved but do not affect the index.
+- Finds the model has no in-season score for, such as those from earlier years, are saved but do not affect the index. The card tells you so, and the actions return it as `affects_index`.
 - The index sensor shows the plain weather score as `base_score`, and your finds as `finds` and `last_find`.
 
 To see only the weather model, turn off **Fit the indexes to my own finds** under **Configure**. Your finds are kept.
@@ -136,7 +139,7 @@ To see only the weather model, turn off **Fit the indexes to my own finds** unde
 
 | Action | What it does |
 | --- | --- |
-| `foraging_conditions.log_find` | Saves a find: `group`, and `date` if it was not today |
+| `foraging_conditions.log_find` | Saves a find: `group`, and `date` if it was not today. Returns the find, and the index before and after it |
 | `foraging_conditions.get_finds` | Returns the finds, newest first |
 | `foraging_conditions.remove_find` | Removes the find with the given `find_id` |
 
@@ -155,9 +158,13 @@ The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card
 type: custom:foraging-conditions-card
 ```
 
-It says in one line whether today is a good day and for which groups, and shows every index with the best first, the best days, the flush countdown and a 14-day rain and frost history. Tap a row to see what its score is made of, the weakest factor first. The card finds the sensors by itself. If your browser shows an old card after an update, reload the page.
+It says in one line whether today is a good day and for which groups, and shows every index with the best first, the best days, the flush countdown and a 14-day rain and frost history. Tap a row to see what its score is made of, the weakest factor first, or a day in the chart to see its rain and ground temperature. The card finds the sensors by itself. If your browser shows an old card after an update, reload the page.
 
-Turn on **Hide groups that are out of season** in the card settings to save space. When nothing is in season, the card shows a scene that matches your local weather instead of an empty list:
+Turn on **Hide groups that are out of season** in the card settings to save space. When nothing is in season, the card shows a forest scene and what comes next instead of a list of zeros:
+
+<p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/out-of-season.png" alt="The card when nothing is in season: a forest scene and what comes next" width="420"></p>
+
+The scene follows your local weather:
 
 <p align="center"><img src="https://raw.githubusercontent.com/PilcQ/ha-foraging-conditions/main/images/off-season-scenes.png" alt="Off-season scenes: frost and snow, cool and wet, hot and dry" width="760"></p>
 
@@ -248,8 +255,9 @@ actions:
 | An index seems wrong | Its attributes show what drives it. Check that the pin is in the right forest. |
 | Degree days are too low | The weather archive did not answer. It is tried again every 15 minutes. |
 | No FMI measurements in Finland | Check the data source under **Configure**. Stations must be within 60 km; otherwise Open-Meteo is used. FMI's service at times answers without any observations: it is then asked again at once, and every 15 minutes for the next updates. |
-| Every sensor is unavailable | Open-Meteo did not answer. It is tried again every 15 minutes. |
-| Setup keeps retrying | Open-Meteo did not answer. Home Assistant tries again by itself. |
+| The values do not change | See `weather_updated` in an index sensor. If it is old, Open-Meteo has not answered: it is tried again every 15 minutes, and the last weather is shown until then. |
+| A best-day sensor is unknown | Every day of the coming week scores 0. |
+| Setup of a new forest keeps retrying | Open-Meteo did not answer. Home Assistant tries again by itself. |
 | The card is missing or old | Restart Home Assistant and reload the page. In the mobile app, reset the frontend cache in the app's debugging settings. |
 
 When you [report a problem](https://github.com/PilcQ/ha-foraging-conditions/issues), attach the diagnostics file: **Settings → Devices & services → Foraging Conditions → ⋮ → Download diagnostics**. It does not contain your forest's location.

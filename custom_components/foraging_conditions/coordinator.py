@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import logging
 from typing import Any
 
@@ -49,6 +49,7 @@ from .model import (
     season_start,
 )
 from .personal import adjust, anchor
+from .weather import Weather, WeatherStore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -68,6 +69,7 @@ class ForagingData:
     best_days: dict[str, BestDay]
     flush: Flush
     supported: bool
+    weather_updated: datetime | None = None
     fmi_used: bool = False
     fmi_distances: dict[str, float] | None = None
 
@@ -89,10 +91,8 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         self.fmi = FmiClient(async_get_clientsession(hass))
         self.finds = FindLog(hass, entry.entry_id)
         self.climate = ClimateStore(hass, entry.entry_id)
-        self._archive: list[DayWeather] = []
-        self._archive_key: tuple[date, date] | None = None
-        self._fmi: FmiDaily | None = None
-        self._fmi_key: tuple[date, date] | None = None
+        self.weather_store = WeatherStore(hass, entry.entry_id)
+        self.weather = Weather(self.place)
         self._fmi_empty = 0  # updates in a row without a single observation
         self._missing: set[str] = set()  # sources that did not answer last time
 
@@ -103,6 +103,19 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
     @property
     def longitude(self) -> float:
         return float(self.config_entry.data[CONF_LONGITUDE])
+
+    @property
+    def place(self) -> list[float]:
+        return [round(self.latitude, 4), round(self.longitude, 4)]
+
+    @property
+    def _climate_place(self) -> list[float]:
+        return [round(self.latitude, 2), round(self.longitude, 2)]
+
+    @property
+    def missing(self) -> list[str]:
+        """Sources that did not answer last time."""
+        return sorted(self._missing)
 
     @property
     def groups(self) -> list[str]:
@@ -199,17 +212,18 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         """Measured daily values from FMI stations, cached per day."""
         if not self.use_fmi:
             return None
+        weather = self.weather
         key = (first_day, today)
-        if key != self._fmi_key:
+        if key != weather.fmi_key:
             fmi = await self._async_extra(
                 "FMI open data", self._async_fetch_fmi(first_day, today - timedelta(days=1))
             )
             if fmi is not None:
-                self._fmi_key = key
+                weather.fmi_key = key
                 # Keep the earlier measurements if today brought none.
-                if fmi.values or self._fmi is None:
-                    self._fmi = fmi
-        return self._fmi
+                if fmi.values or weather.fmi is None:
+                    weather.fmi = fmi
+        return weather.fmi
 
     async def _async_fetch_fmi(self, start: date, end: date) -> FmiDaily:
         """Fetch from FMI; accept "no observations" only after several updates in a row."""
@@ -231,19 +245,20 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         if start > end:
             return []
         key = (start, end)
-        if key != self._archive_key:
+        weather = self.weather
+        if key != weather.archive_key:
             # Degree days are low until the archive answers.
             archive = await self._async_extra(
                 "Open-Meteo archive",
                 self.client.async_get_archive(self.latitude, self.longitude, start, end),
             )
             if archive is not None:
-                self._archive, self._archive_key = archive, key
-        return self._archive
+                weather.archive, weather.archive_key = archive, key
+        return weather.archive
 
     async def _async_climate(self, today: date) -> float | None:
         """Mean yearly degree-day sum of the last full years, refreshed once a year."""
-        place = [round(self.latitude, 2), round(self.longitude, 2)]
+        place = self._climate_place
         if not self.climate.is_current(place, today):
             days = await self._async_extra(
                 "Open-Meteo climate history",
@@ -260,6 +275,19 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         return self.climate.value(place)
 
     async def _async_forecast(self, today: date) -> list[DayWeather]:
+        """A new forecast, or the last one if Open-Meteo does not answer."""
+        weather = self.weather
+        if weather.forecast:
+            request = self.client.async_get_forecast(self.latitude, self.longitude, today)
+            forecast = await self._async_extra("Open-Meteo forecast", request)
+        else:
+            forecast = await self._async_first_forecast(today)
+        if forecast:
+            weather.forecast, weather.updated = forecast, dt_util.utcnow()
+        return weather.forecast
+
+    async def _async_first_forecast(self, today: date) -> list[DayWeather]:
+        """Without any earlier weather there is nothing to show, so a failure is an error."""
         try:
             async with self._startup_limit(STARTUP_FORECAST_LIMIT):
                 forecast = await self.client.async_get_forecast(
@@ -273,12 +301,28 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
             raise UpdateFailed("Open-Meteo returned no days")
         return forecast
 
+    async def async_restore(self) -> bool:
+        """Show the weather stored on disk, so that the start waits for no service."""
+        self.weather = await self.weather_store.async_load(self.place)
+        if not self.weather.forecast:
+            return False
+        today = dt_util.now().date()
+        fmi = self.weather.fmi if self.use_fmi else None
+        annual = self.climate.value(self._climate_place)
+        try:
+            self.data = await self._async_compute(today, fmi, self.weather.archive, annual)
+        except Exception:  # a damaged file must not stop the setup
+            _LOGGER.warning("The stored weather cannot be used; fetching it again")
+            self.weather = Weather(self.place)
+            return False
+        return True
+
     async def _async_update_data(self) -> ForagingData:
         today = dt_util.now().date()
         # Holds if the forecast fails; the full interval returns when everything has answered.
         self.update_interval = RETRY_INTERVAL
-        forecast = await self._async_forecast(today)
-        first_day = forecast[0].day
+        before = replace(self.weather)
+        first_day = (await self._async_forecast(today))[0].day
         # Side by side, so that one slow source does not add to the others.
         fmi_data, archive, annual = await asyncio.gather(
             self._async_fmi(first_day, today),
@@ -287,14 +331,30 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         )
         if not self._missing:
             self.update_interval = UPDATE_INTERVAL
+        if self.weather != before:
+            await self.weather_store.async_save(self.weather)
+        return await self._async_compute(today, fmi_data, archive, annual)
 
+    async def _async_compute(
+        self,
+        today: date,
+        fmi_data: FmiDaily | None,
+        archive: list[DayWeather],
+        annual: float | None,
+    ) -> ForagingData:
+        """Indexes from the weather at hand."""
+        forecast = self.weather.forecast
+        first_day = forecast[0].day
         if fmi_data is not None and fmi_data.values:
             forecast = merge(forecast, fmi_data, today)
         days = [d for d in archive if d.day < first_day] + forecast
         series = Series(days, self.latitude, annual)
 
         today_index = series.index_of(today)
-        if today_index is None:
+        if today_index is None and today > series.days[-1].day:
+            # Weather older than its own 16-day forecast: its last day is the closest.
+            today_index = len(series.days) - 1
+        elif today_index is None:
             # Open-Meteo uses the location's time zone; fall back to the last observed day.
             today_index = max(
                 (i for i, d in enumerate(series.days) if d.source != "forecast"),
@@ -308,6 +368,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
             **self._scores(series, today_index),
             flush=next_flush(series, today_index),
             supported=is_supported_latitude(self.latitude),
+            weather_updated=self.weather.updated,
             fmi_used=bool(fmi_data and fmi_data.values),
             fmi_distances=(
                 {k: round(v, 1) for k, v in fmi_data.distances.items()} if fmi_data else None

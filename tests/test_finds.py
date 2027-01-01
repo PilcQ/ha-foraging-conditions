@@ -102,6 +102,9 @@ async def test_log_adapts_and_remove_restores(hass: HomeAssistant, api, hass_sto
     assert result["created"] is True
     assert result["find"]["date"] == TODAY.isoformat()
     assert result["find"]["base_score"] == base
+    assert result["index"]["before"] == base
+    assert result["index"]["after"] == int(hass.states.get(INDEX).state)
+    assert result["find"]["affects_index"] is True
     for back in range(1, 6):
         await _call(hass, "log_find", False, group="chanterelle", date=TODAY - timedelta(days=back))
 

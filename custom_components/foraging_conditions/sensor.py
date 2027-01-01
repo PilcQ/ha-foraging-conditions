@@ -23,6 +23,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import ALL_GROUPS, ATTRIBUTION, ATTRIBUTION_FMI, DOMAIN
 from .coordinator import ForagingConfigEntry, ForagingCoordinator, ForagingData
+from .frontend import PICTURE_URL
 
 PARALLEL_UPDATES = 0
 
@@ -135,11 +136,19 @@ class ForagingIndexSensor(ForagingEntity, SensorEntity):
     """0-100 index for one foraging group."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"weather_updated"})
 
     def __init__(self, coordinator: ForagingCoordinator, group: str) -> None:
         super().__init__(coordinator, f"index_{group}")
         self._group = group
         self._attr_translation_key = f"index_{group}"
+
+    @property
+    def entity_picture(self) -> str | None:
+        """The species drawing, unless the user has chosen an icon of their own."""
+        if self.registry_entry and self.registry_entry.icon:
+            return None
+        return f"{PICTURE_URL}/{self._group}.svg"
 
     @property
     def native_value(self) -> int | None:
@@ -158,6 +167,8 @@ class ForagingIndexSensor(ForagingEntity, SensorEntity):
             "data_source": "fmi+open_meteo" if data.fmi_used else "open_meteo",
             "base_score": data.base_indexes[self._group].score,
         }
+        if data.weather_updated:
+            attrs["weather_updated"] = data.weather_updated.isoformat(timespec="seconds")
         finds = self.coordinator.finds.of_group(self._group)
         attrs["finds"] = len(finds)
         if finds:
@@ -181,7 +192,8 @@ class ForagingBestDaySensor(ForagingEntity, SensorEntity):
     @property
     def native_value(self) -> date | None:
         best = self.coordinator.data.best_days.get(self._group)
-        return best.day if best else None
+        # A week of zeros has no best day.
+        return best.day if best and best.score else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

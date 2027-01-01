@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.5.0";
+const CARD_VERSION = "0.6.0";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -63,6 +63,18 @@ export function sceneKind(frostNights, soilTemp) {
   return "rest";
 }
 
+/** What comes next after an off-season: morels, or in early summer the rest. */
+export function nextSeason(groups, month, latitude) {
+  const north = latitude < 0 ? ((month + 5) % 12) + 1 : month;
+  return groups.includes("morel") && north !== 6 && north !== 7 ? "next_spring" : "next_summer";
+}
+
+/** The top of the rain chart: a round number that fits the wettest day. */
+export function rainScale(values) {
+  const max = Math.max(...values.map(Number).filter(Number.isFinite), 0);
+  return [5, 10, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500].find((v) => v >= max) ?? Math.ceil(max);
+}
+
 export function offSeasonSvg(kind) {
   const c = SCENES[kind] || SCENES.rest;
   const tree = (x, y, k, shade) =>
@@ -105,15 +117,15 @@ const STRINGS = {
     out_of_season: "Out of season",
     off_title: "All groups are out of season",
     off_rest: "The forest is resting. Next up: {next}.",
-    off_winter: "Frost and snow in the forest. Next up: {next}.",
+    off_winter: "The forest is in its winter rest. Next up: {next}.",
     off_dry: "Too warm and dry for now. Mushrooms return after the next rains.",
     next_spring: "morels in spring",
     next_summer: "chanterelles and berries in summer",
     best: "Best",
     today: "today",
     flush_now: "Mushroom flush now",
-    flush_in: "Flush in {d} d",
-    no_flush: "No flush expected",
+    flush_in: "Mushroom flush in {d} d",
+    no_flush: "No mushroom flush in sight",
     rain_14d: "Rain 14 d",
     frost: "Ground frost",
     soil: "Soil",
@@ -145,6 +157,13 @@ const STRINGS = {
     day_poor: "Poor day",
     day_none: "Not worth a trip today",
     day_later: "Better: {day}, {name} {score}",
+    show_groups: "Show groups",
+    hide_groups: "Hide groups",
+    stale: "Latest weather data: {day}",
+    ground: "ground",
+    index_changed: "Index {a} → {b}",
+    index_same: "Index unchanged",
+    index_none: "does not affect the index",
     day_off: "Nothing is in season now",
     no_good_day: "No good day this week",
     weakest: "Weakest: {name}",
@@ -171,15 +190,15 @@ const STRINGS = {
     out_of_season: "Ei kautta",
     off_title: "Kaikki lajit ovat kauden ulkopuolella",
     off_rest: "Metsä lepää. Seuraavaksi: {next}.",
-    off_winter: "Metsässä on routaa ja lunta. Seuraavaksi: {next}.",
+    off_winter: "Metsä on talvilevossa. Seuraavaksi: {next}.",
     off_dry: "Liian lämmintä ja kuivaa. Sienet palaavat seuraavien sateiden jälkeen.",
     next_spring: "huhtasienet keväällä",
     next_summer: "kantarellit ja marjat kesällä",
     best: "Paras",
     today: "tänään",
     flush_now: "Sienisato nyt",
-    flush_in: "Sato {d} vrk päästä",
-    no_flush: "Ei odotettua satoa",
+    flush_in: "Sienisato {d} vrk päästä",
+    no_flush: "Ei sienisatoa näköpiirissä",
     rain_14d: "Sade 14 vrk",
     frost: "Maanpinnan halla",
     soil: "Maa",
@@ -211,6 +230,13 @@ const STRINGS = {
     day_poor: "Heikko päivä",
     day_none: "Tänään ei kannata lähteä",
     day_later: "Parempi: {day}, {name} {score}",
+    show_groups: "Näytä lajit",
+    hide_groups: "Piilota lajit",
+    stale: "Viimeisimmät säätiedot: {day}",
+    ground: "maan pinta",
+    index_changed: "Indeksi {a} → {b}",
+    index_same: "Indeksi ei muuttunut",
+    index_none: "ei vaikuta indeksiin",
     day_off: "Mikään laji ei ole nyt kaudella",
     no_good_day: "Ei hyvää päivää viikkoon",
     weakest: "Heikoin: {name}",
@@ -237,15 +263,15 @@ const STRINGS = {
     out_of_season: "Utanför säsong",
     off_title: "Alla grupper är utanför säsong",
     off_rest: "Skogen vilar. Härnäst: {next}.",
-    off_winter: "Frost och snö i skogen. Härnäst: {next}.",
+    off_winter: "Skogen har vintervila. Härnäst: {next}.",
     off_dry: "För varmt och torrt just nu. Svampen kommer tillbaka efter nästa regn.",
     next_spring: "murklor på våren",
     next_summer: "kantareller och bär på sommaren",
     best: "Bäst",
     today: "i dag",
     flush_now: "Svampskörd nu",
-    flush_in: "Skörd om {d} d",
-    no_flush: "Ingen skörd väntas",
+    flush_in: "Svampskörd om {d} d",
+    no_flush: "Ingen svampskörd i sikte",
     rain_14d: "Regn 14 d",
     frost: "Markfrost",
     soil: "Mark",
@@ -277,6 +303,13 @@ const STRINGS = {
     day_poor: "Svag dag",
     day_none: "Inte värt en tur i dag",
     day_later: "Bättre: {day}, {name} {score}",
+    show_groups: "Visa grupper",
+    hide_groups: "Dölj grupper",
+    stale: "Senaste väderdata: {day}",
+    ground: "markytan",
+    index_changed: "Index {a} → {b}",
+    index_same: "Indexet ändrades inte",
+    index_none: "påverkar inte indexet",
     day_off: "Inget är i säsong nu",
     no_good_day: "Ingen bra dag den här veckan",
     weakest: "Svagast: {name}",
@@ -303,7 +336,7 @@ const STRINGS = {
     out_of_season: "Keine Saison",
     off_title: "Alle Gruppen haben keine Saison",
     off_rest: "Der Wald ruht. Als Nächstes: {next}.",
-    off_winter: "Frost und Schnee im Wald. Als Nächstes: {next}.",
+    off_winter: "Der Wald hält Winterruhe. Als Nächstes: {next}.",
     off_dry: "Zu warm und trocken. Pilze kommen nach dem nächsten Regen zurück.",
     next_spring: "Morcheln im Frühling",
     next_summer: "Pfifferlinge und Beeren im Sommer",
@@ -311,7 +344,7 @@ const STRINGS = {
     today: "heute",
     flush_now: "Pilzschub jetzt",
     flush_in: "Pilzschub in {d} T.",
-    no_flush: "Kein Pilzschub erwartet",
+    no_flush: "Kein Pilzschub in Sicht",
     rain_14d: "Regen 14 T.",
     frost: "Bodenfrost",
     soil: "Boden",
@@ -343,6 +376,13 @@ const STRINGS = {
     day_poor: "Schwacher Tag",
     day_none: "Heute lohnt es sich nicht",
     day_later: "Besser: {day}, {name} {score}",
+    show_groups: "Gruppen anzeigen",
+    hide_groups: "Gruppen ausblenden",
+    stale: "Letzte Wetterdaten: {day}",
+    ground: "Boden",
+    index_changed: "Index {a} → {b}",
+    index_same: "Index unverändert",
+    index_none: "wirkt nicht auf den Index",
     day_off: "Zurzeit hat nichts Saison",
     no_good_day: "Kein guter Tag in dieser Woche",
     weakest: "Am schwächsten: {name}",
@@ -412,6 +452,11 @@ const NOTES = {
   "first frost has sweetened the berries": "note_frost",
 };
 
+const MUSHROOMS = ["chanterelle", "bolete", "autumn_mushrooms", "milk_cap", "morel"];
+
+// The weather is fetched every 3 hours; older than this is worth a mention.
+const STALE_HOURS = 12;
+
 /** All Foraging Conditions device ids found in the entity registry. */
 export function findDevices(hass) {
   const ids = new Set();
@@ -448,11 +493,9 @@ export function flushText(lang, state) {
 }
 
 export function bestText(lang, isoDate, score, today = new Date(), hass = undefined) {
-  if (!isoDate || isoDate === "unknown" || isoDate === "unavailable") return "";
   if (score != null && scoreLevel(score) === "none") return t(lang, "no_good_day");
-  const day = new Date(`${isoDate}T12:00:00`);
-  const sameDay = day.toDateString() === today.toDateString();
-  const label = sameDay
+  if (!isoDate || isoDate === "unknown" || isoDate === "unavailable") return "";
+  const label = isoDate === isoDay(hass, today)
     ? t(lang, "today")
     : formatDay(hass ?? { language: lang }, isoDate, true);
   return `${t(lang, "best")}: ${label}${score != null ? ` · ${score}` : ""}`;
@@ -527,12 +570,12 @@ function esc(value) {
 
 const STYLE = `
   ha-card { padding: 16px; }
-  .header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .title { font-size: 1.2em; font-weight: 500; }
   .chip { font-size: 0.85em; padding: 4px 10px; border-radius: 12px;
           background: var(--secondary-background-color); white-space: nowrap; cursor: pointer; }
   .chip.on { background: rgba(46,125,50,.15); color: color-mix(in srgb, var(--success-color, #2e7d32) 50%, var(--primary-text-color, #212121)); font-weight: 500; }
-  .stats { display: flex; gap: 16px; margin: 8px 0 12px; color: var(--secondary-text-color);
+  .stats { display: flex; gap: 4px 16px; margin: 8px 0 12px; color: var(--secondary-text-color);
            font-size: 0.85em; flex-wrap: wrap; }
   .stats span { cursor: pointer; }
   .verdict { margin-top: 8px; font-size: 1.05em; font-weight: 500; }
@@ -571,15 +614,29 @@ const STYLE = `
   .icon svg { width: 28px; height: 28px; }
   .history { margin-top: 12px; }
   .history .label { font-size: 0.78em; color: var(--secondary-text-color); margin-bottom: 4px; }
-  .bars { display: flex; align-items: flex-end; gap: 3px; height: 48px; }
-  .day { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-         height: 100%; }
-  .rain { width: 100%; background: var(--info-color, #039be5); border-radius: 2px 2px 0 0;
-          min-height: 1px; }
-  .frost { font-size: 9px; height: 11px; line-height: 11px; color: #4fc3f7; }
+  .history .read { min-height: 1.5em; font-size: 0.9em; margin-bottom: 8px; }
+  .plot { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; font-size: 0.72em;
+          color: var(--secondary-text-color); }
+  .scale { display: flex; flex-direction: column; justify-content: space-between; height: calc(48px + 1em);
+           text-align: end; line-height: 1; margin-top: -0.5em; white-space: nowrap; }
+  .bars { display: flex; height: 62px;
+          background: linear-gradient(var(--divider-color, #e0e0e0), var(--divider-color, #e0e0e0)) 0 0 / 100% 1px no-repeat,
+                      linear-gradient(var(--divider-color, #e0e0e0), var(--divider-color, #e0e0e0)) 0 47px / 100% 1px no-repeat; }
+  .day { flex: 1; min-width: 0; padding: 0 1px; display: flex; flex-direction: column; border: 0;
+         background: none; cursor: pointer; font: inherit; }
+  .day[aria-pressed="true"] { background: color-mix(in srgb, var(--info-color, #039be5) 18%, transparent); }
+  .day:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
+  .rain { display: flex; align-items: flex-end; height: 48px; width: 100%; }
+  .rain i { display: block; width: 100%; background: var(--info-color, #039be5); border-radius: 3px 3px 0 0; }
+  .frost { font-size: 10px; height: 14px; line-height: 14px; width: 100%; text-align: center;
+           color: color-mix(in srgb, #4fc3f7 50%, var(--primary-text-color, #212121)); }
+  .ends { grid-column: 2; display: flex; justify-content: space-between; }
+  .toggle { font: inherit; cursor: pointer; background: none; border: 0; min-height: 44px; padding: 0;
+            color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, var(--primary-text-color, #212121)); }
+  .toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
   .empty { color: var(--secondary-text-color); }
-  .offseason { border-radius: 12px; overflow: hidden; margin: 4px 0; }
-  .offseason svg { display: block; width: 100%; height: 120px; }
+  .offseason { border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
+  .offseason svg { display: block; width: 100%; height: 110px; }
   .offseason.msg { padding: 10px 2px 2px; }
   .offseason.msg b { display: block; font-weight: 500; }
   .finds { margin-top: 12px; }
@@ -588,6 +645,8 @@ const STYLE = `
   .finds .open { width: 100%; min-height: 44px; border-radius: 12px; font-weight: 500;
                  background: rgba(46,125,50,.15);
                  color: color-mix(in srgb, var(--success-color, #2e7d32) 50%, var(--primary-text-color, #212121)); }
+  .finds.small { margin-top: 4px; }
+  .finds.small .open { width: auto; padding: 0; background: none; font-weight: 400; }
   .finds .panel { border-top: 1px solid var(--divider-color, #e0e0e0); padding-top: 12px; }
   .finds .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .finds .top b { font-weight: 500; }
@@ -606,11 +665,13 @@ const STYLE = `
     outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
   .finds .status { display: flex; align-items: center; justify-content: space-between; gap: 8px;
                    min-height: 24px; margin-top: 8px; font-size: 0.9em; }
+  .finds .status small { display: block; color: var(--secondary-text-color); }
   .finds .status.error { color: var(--error-color, #db4437); }
   .finds .label { font-size: 0.78em; color: var(--secondary-text-color); margin-top: 8px; }
   .finds .find { display: flex; align-items: center; gap: 8px; font-size: 0.9em; }
   .finds .find .icon, .finds .find .icon svg { width: 22px; height: 22px; }
-  .finds .find span:nth-child(2) { flex: 1; }
+  .finds .find > span:nth-child(2) { flex: 1; }
+  .finds .find small { display: block; color: var(--secondary-text-color); }
   .offseason.msg span { font-size: 0.85em; color: var(--secondary-text-color); }
 `;
 
@@ -631,19 +692,61 @@ class ForagingConditionsCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    // Home Assistant calls this on every state change in the house.
+    const inputs = this._inputs();
+    const same = this._last?.length === inputs.length && inputs.every((v, i) => v === this._last[i]);
+    if (same) return;
+    this._last = inputs;
     this._render();
   }
 
+  connectedCallback() {
+    this._render();
+  }
+
+  /** Everything the card shows; add to this list whatever the card starts to use. */
+  _inputs() {
+    const hass = this._hass;
+    if (!this._config || !hass) return [];
+    const ents = this._ents();
+    const ids = [
+      ...Object.values(ents.index), ...Object.values(ents.best),
+      ents.flush, ents.rain_14d, ents.frost_nights_14d, ents.soil_temp_7d,
+    ];
+    return [
+      hass.entities, hass.devices, hass.locale, hass.language, hass.config, hass.services,
+      isoDay(hass), this._staleSince(ents), ...ids.map((id) => this._state(id)),
+    ];
+  }
+
+  /** The entities of the shown forest; looked up again only when the registry changes. */
+  _ents() {
+    const key = this._hass.entities;
+    const wanted = this._config.device_id;
+    if (!this._found || this._foundIn !== key || this._foundFor !== wanted) {
+      this._device = wanted || findDevices(this._hass)[0];
+      this._found = discover(this._hass, this._device);
+      this._foundIn = key;
+      this._foundFor = wanted;
+    }
+    return this._found;
+  }
+
+  /** When the weather was last fetched, if that is long ago. */
+  _staleSince(ents) {
+    const states = Object.values(ents.index).map((id) => this._state(id));
+    const updated = states.find((s) => s?.attributes?.weather_updated)?.attributes.weather_updated;
+    const hours = (Date.now() - Date.parse(updated)) / 3600000;
+    return hours >= STALE_HOURS ? updated : undefined;
+  }
+
   getCardSize() {
-    return 3 + Object.keys(discover(this._hass, this._deviceId()).index).length;
+    if (!this._config || !this._hass) return 5;
+    return this._compact ? 5 : 3 + Object.keys(this._ents().index).length;
   }
 
   getGridOptions() {
     return { columns: 12, min_columns: 6, rows: "auto" };
-  }
-
-  _deviceId() {
-    return this._config?.device_id || findDevices(this._hass)[0];
   }
 
   _state(entityId) {
@@ -668,8 +771,8 @@ class ForagingConditionsCard extends HTMLElement {
     }
     const main = this.shadowRoot.querySelector(".main");
     const lang = this._hass.locale?.language || this._hass.language || "en";
-    const deviceId = this._deviceId();
-    const ents = discover(this._hass, deviceId);
+    const ents = this._ents();
+    const deviceId = this._device;
     const device = deviceId ? this._hass.devices?.[deviceId] : undefined;
     const title = this._config.title ?? device?.name_by_user ?? device?.name ?? t(lang, "title");
 
@@ -700,28 +803,36 @@ class ForagingConditionsCard extends HTMLElement {
       const rank = (e) => (e.inSeason && Number.isFinite(e.score) ? e.score : -1);
       entries.sort((a, b) => rank(b) - rank(a));
     }
+    const shown = entries.map((e) => e.g);
+    const resting = entries.length > 0 && entries.every((e) => !e.inSeason);
+    const hide = this._config.hide_out_of_season;
+    this._compact = resting && (hide || !this._showAll);
     const rows = entries
-      .filter((e) => e.inSeason || !this._config.hide_out_of_season)
+      .filter((e) => e.inSeason || !(hide || this._compact))
       .map((e) => this._row(lang, e, ents.index[e.g]))
       .join("");
 
-    let body = rows;
-    let verdict = this._verdict(lang, entries);
-    const shown = wanted.filter((g) => ents.index[g]);
-    if (!rows && shown.length) {
-      verdict = "";
-      // Everything is hidden as out of season: show a winter scene instead of an empty card.
+    const toggle = resting && !hide
+      ? `<button type="button" class="toggle" data-toggle="1" aria-expanded="${!this._compact}">${esc(t(lang, this._compact ? "show_groups" : "hide_groups"))}</button>`
+      : "";
+    let scene = "";
+    if (resting) {
+      // Nothing to pick: a forest scene and what comes next instead of a list of zeros.
       const kind = sceneKind(
         this._state(ents.frost_nights_14d)?.state,
         this._state(ents.soil_temp_7d)?.state,
       );
-      const next = t(lang, shown.includes("morel") ? "next_spring" : "next_summer");
-      body = `<div class="offseason scene-${kind}">${offSeasonSvg(kind)}</div>
+      const month = Number(isoDay(this._hass).slice(5, 7));
+      const next = t(lang, nextSeason(shown, month, this._hass.config?.latitude));
+      scene = `<div class="offseason scene-${kind}">${offSeasonSvg(kind)}</div>
         <div class="offseason msg"><b>${esc(t(lang, "off_title"))}</b>
         <span>${esc(t(lang, `off_${kind}`, { next }))}</span></div>`;
     }
+    const verdict = resting ? "" : this._verdict(lang, entries);
 
     const flush = this._state(ents.flush);
+    // The flush is about mushrooms only, so it says nothing when none are in season.
+    const showFlush = flush && entries.some((e) => e.inSeason && MUSHROOMS.includes(e.g));
     const flushOn = flush && Number(flush.state) >= 0 && Number(flush.state) <= 3;
     const rain = this._state(ents.rain_14d);
     const frost = this._state(ents.frost_nights_14d);
@@ -736,42 +847,35 @@ class ForagingConditionsCard extends HTMLElement {
       .filter(Boolean)
       .join("");
 
-    let history = "";
-    const daily = rain?.attributes?.daily;
-    if (this._config.show_history && daily && Object.keys(daily).length) {
-      const ground = frost?.attributes?.daily_ground_min || {};
-      const max = Math.max(5, ...Object.values(daily).map(Number));
-      const bars = Object.entries(daily)
-        .map(([day, mm]) => {
-          const h = Math.round((Number(mm) / max) * 36);
-          const g = ground[day];
-          const isFrost = g != null && Number(g) < -2;
-          return `<div class="day" title="${esc(formatDay(this._hass, day))}: ${esc(formatNumber(this._hass, mm))} mm${g != null ? `, ${esc(formatNumber(this._hass, g))} °C` : ""}">
-            <div class="rain" style="height:${h}px"></div>
-            <div class="frost">${isFrost ? "❄" : ""}</div></div>`;
-        })
-        .join("");
-      history = `<div class="history"><div class="label">${esc(t(lang, "history"))}</div>
-        <div class="bars">${bars}</div></div>`;
-    }
+    const history = this._config.show_history
+      ? this._history(lang, rain?.attributes?.daily, frost?.attributes?.daily_ground_min || {})
+      : "";
+    const since = this._staleSince(ents);
+    const stale = since
+      ? `<span class="stale">${esc(t(lang, "stale", { day: formatDay(this._hass, isoDay(this._hass, new Date(since)), true) }))}</span>`
+      : "";
 
     const html = `
         <div class="header">
           <div class="title">${esc(title)}</div>
-          ${flush ? `<div class="chip ${flushOn ? "on" : ""}" data-entity="${esc(ents.flush)}">${esc(flushText(lang, flush.state))}</div>` : ""}
+          ${showFlush ? `<div class="chip ${flushOn ? "on" : ""}" data-entity="${esc(ents.flush)}">${esc(flushText(lang, flush.state))}</div>` : ""}
         </div>
+        ${scene}
         ${verdict}
-        <div class="stats">${stats}</div>
-        ${body}
+        <div class="stats">${stats}${stale}</div>
+        ${toggle}
+        ${rows}
         ${history}`;
     this._updateFinds(lang, deviceId, wanted.filter((g) => ents.index[g]));
+    this._finds.classList.toggle("small", this._compact && !this._panel.open);
 
-    // Home Assistant calls this on every state change in the house: redraw only real changes.
     if (html === this._html) return;
     this._html = html;
     const active = this.shadowRoot.activeElement;
-    const focused = main.contains(active) ? active.dataset.row || active.dataset.history : undefined;
-    const wasHistory = Boolean(focused && active.dataset.history);
+    const attribute = main.contains(active)
+      ? ["history", "row", "day", "toggle"].find((name) => active.dataset[name])
+      : undefined;
+    const focused = attribute && active.dataset[attribute];
     main.innerHTML = html;
     main.querySelectorAll("[data-entity]").forEach((el) => {
       el.addEventListener("click", () => this._moreInfo(el.dataset.entity));
@@ -782,10 +886,60 @@ class ForagingConditionsCard extends HTMLElement {
         this._render();
       });
     });
+    main.querySelector("[data-toggle]")?.addEventListener("click", () => {
+      this._showAll = this._compact;
+      this._render();
+    });
+    const days = [...main.querySelectorAll("[data-day]")];
+    const choose = (el, focus) => {
+      const same = !focus && this._day === el.dataset.day;
+      this._day = same ? undefined : el.dataset.day;
+      if (focus) el.focus();
+      this._render();
+    };
+    days.forEach((el, i) => {
+      el.addEventListener("click", () => choose(el));
+      el.addEventListener("keydown", (ev) => {
+        const to = days[i + ({ ArrowLeft: -1, ArrowRight: 1 }[ev.key] || NaN)];
+        if (!to) return;
+        ev.preventDefault();
+        choose(to, true);
+      });
+    });
     if (focused) {
-      const row = main.querySelector(`[data-row="${focused}"]`);
-      ((wasHistory && main.querySelector(`[data-history="${focused}"]`)) || row)?.focus();
+      const again = (name) => main.querySelector(`[data-${name}="${focused}"]`);
+      (again(attribute) || (attribute === "history" && again("row")))?.focus();
     }
+  }
+
+  /** Daily rain with its scale; tap a day for its numbers. */
+  _history(lang, daily, ground) {
+    const days = Object.entries(daily || {});
+    if (!days.length) return "";
+    const top = rainScale(days.map(([, mm]) => mm));
+    const chosen = days.some(([day]) => day === this._day) ? this._day : undefined;
+    const last = days[days.length - 1][0];
+    const isFrost = (day) => ground[day] != null && Number(ground[day]) < -2;
+    const describe = (day, mm) =>
+      `${formatDay(this._hass, day, true)}: ${formatNumber(this._hass, mm)} mm` +
+      (ground[day] != null ? `, ${t(lang, "ground")} ${formatNumber(this._hass, ground[day])} °C` : "") +
+      (isFrost(day) ? " ❄" : "");
+    const bars = days
+      .map(([day, mm]) => {
+        const h = Number(mm) > 0 ? Math.max(1, Math.round((Number(mm) / top) * 48)) : 0;
+        // One stop for the Tab key; the arrow keys move from day to day.
+        return `<button type="button" class="day" data-day="${esc(day)}" tabindex="${day === (chosen || last) ? 0 : -1}"
+            aria-pressed="${day === chosen}" aria-label="${esc(describe(day, mm))}" title="${esc(describe(day, mm))}">
+            <span class="rain"><i style="height:${h}px"></i></span>
+            <span class="frost">${isFrost(day) ? "❄" : ""}</span></button>`;
+      })
+      .join("");
+    const end = (day) => esc(day === isoDay(this._hass) ? t(lang, "today") : formatDay(this._hass, day, true));
+    return `<div class="history">
+        <div class="label read" role="status">${esc(chosen ? describe(chosen, daily[chosen]) : t(lang, "history"))}</div>
+        <div class="plot"><div class="scale" aria-hidden="true"><span>${top} mm</span><span>0</span></div>
+          <div class="bars">${bars}</div>
+          <div class="ends" aria-hidden="true"><span>${end(days[0][0])}</span><span>${end(last)}</span></div></div></div>`;
   }
 
   /** One line that says whether to go today, and for what. */
@@ -933,7 +1087,10 @@ class ForagingConditionsCard extends HTMLElement {
     const { day } = this._panel;
     return this._change(async () => {
       const { response } = await this._call("log_find", { group, date: day }, true);
-      return { group, day, created: response.created, id: response.find.id };
+      return {
+        group, day, created: response.created, id: response.find.id,
+        index: response.index, affects: response.find.affects_index,
+      };
     });
   }
 
@@ -955,7 +1112,20 @@ class ForagingConditionsCard extends HTMLElement {
     (same || this._finds.querySelector(".close, .open"))?.focus();
   }
 
+  /** What a saved find did to the index; older integrations do not tell. */
+  _effect(lang, { index, affects }) {
+    if (affects === false) {
+      const text = t(lang, "index_none");
+      return text[0].toUpperCase() + text.slice(1);
+    }
+    if (!index) return "";
+    return index.before === index.after
+      ? t(lang, "index_same")
+      : t(lang, "index_changed", { a: index.before, b: index.after });
+  }
+
   _drawFinds() {
+    this._finds.classList.toggle("small", Boolean(this._compact) && !this._panel.open);
     const lang = this._hass.locale?.language || this._hass.language || "en";
     const root = this._finds;
     const panel = this._panel;
@@ -982,11 +1152,13 @@ class ForagingConditionsCard extends HTMLElement {
         name: t(lang, `group_${status.group}`),
         day: formatDay(this._hass, status.day),
       });
+      const effect = status.created ? this._effect(lang, status) : "";
+      if (effect) message += `<small>${esc(effect)}</small>`;
     }
     const latest = (panel.latest || [])
       .map(
         (f) => `<div class="find"><span class="icon" aria-hidden="true">${ICON_SVG[f.group] || ""}</span>
-          <span>${text(`group_${f.group}`)} · ${esc(formatDay(this._hass, f.date))}</span>
+          <span>${text(`group_${f.group}`)} · ${esc(formatDay(this._hass, f.date))}${f.affects_index === false ? `<small>${text("index_none")}</small>` : ""}</span>
           <button type="button" class="link remove" data-find="${esc(f.id)}" aria-label="${text("remove")}: ${text(`group_${f.group}`)} ${esc(formatDay(this._hass, f.date))}">${text("remove")}</button></div>`,
       )
       .join("");
