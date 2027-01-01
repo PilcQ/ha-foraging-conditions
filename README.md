@@ -247,7 +247,7 @@ actions:
 | Every index is 0 | The groups are out of season. This is normal in winter: see the `in_season` attribute. |
 | An index seems wrong | Its attributes show what drives it. Check that the pin is in the right forest. |
 | Degree days are too low | The weather archive did not answer. It is tried again every 15 minutes. |
-| No FMI measurements in Finland | Check the data source under **Configure**. Stations must be within 60 km; otherwise Open-Meteo is used. |
+| No FMI measurements in Finland | Check the data source under **Configure**. Stations must be within 60 km; otherwise Open-Meteo is used. FMI's service at times answers without any observations: it is then asked again at once, and every 15 minutes for the next updates. |
 | Every sensor is unavailable | Open-Meteo did not answer. It is tried again every 15 minutes. |
 | Setup keeps retrying | Open-Meteo did not answer. Home Assistant tries again by itself. |
 | The card is missing or old | Restart Home Assistant and reload the page. In the mobile app, reset the frontend cache in the app's debugging settings. |

@@ -24,6 +24,8 @@ RETRY_INTERVAL: Final = timedelta(minutes=15)
 # Later fetches run in the background and only have the clients' own timeouts.
 STARTUP_FORECAST_LIMIT: Final = 30
 STARTUP_EXTRA_LIMIT: Final = 15
+# Updates in a row without any FMI observations before asking again only the next day.
+FMI_EMPTY_UPDATES: Final = 4
 
 FORECAST_URL: Final = "https://api.open-meteo.com/v1/forecast"
 ARCHIVE_URL: Final = "https://archive-api.open-meteo.com/v1/archive"

@@ -17,10 +17,11 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.foraging_conditions import api, coordinator
+from custom_components.foraging_conditions import api, coordinator, fmi
 from custom_components.foraging_conditions.const import (
     ARCHIVE_URL,
     DOMAIN,
+    FMI_EMPTY_UPDATES,
     FORECAST_URL,
     RETRY_INTERVAL,
     UPDATE_INTERVAL,
@@ -39,6 +40,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
     now = datetime(2026, 8, 20, 12, tzinfo=dt_util.UTC)
     monkeypatch.setattr(coordinator, "dt_util", SimpleNamespace(now=lambda: now))
     monkeypatch.setattr(api, "RETRY_DELAY", 0)
+    monkeypatch.setattr(fmi, "EMPTY_RETRY_DELAY", 0)
     monkeypatch.setattr(coordinator, "STARTUP_FORECAST_LIMIT", 0.2)
     monkeypatch.setattr(coordinator, "STARTUP_EXTRA_LIMIT", 0.2)
 
@@ -143,6 +145,33 @@ async def test_failed_update_recovers_quickly(
     await _wait(hass, RETRY_INTERVAL)
     assert hass.states.get(INDEX).state != STATE_UNAVAILABLE
     assert entry.runtime_data.update_interval == UPDATE_INTERVAL
+
+
+async def test_empty_fmi_answer_is_not_kept_for_the_day(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    empty = {"text": fmi_xml([], [])}
+    _answers(aioclient_mock, fmi=empty)
+    entry = await _setup(hass)
+    assert hass.states.get(INDEX).attributes["data_source"] == "open_meteo"
+    assert entry.runtime_data.update_interval == RETRY_INTERVAL
+
+    _answers(aioclient_mock)
+    await _wait(hass, RETRY_INTERVAL)
+    assert hass.states.get(INDEX).attributes["data_source"] == "fmi+open_meteo"
+    assert entry.runtime_data.update_interval == UPDATE_INTERVAL
+
+
+async def test_place_without_stations_is_not_asked_all_day(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _answers(aioclient_mock, fmi={"text": fmi_xml([], [])})
+    entry = await _setup(hass)
+    for _ in range(FMI_EMPTY_UPDATES - 1):
+        assert entry.runtime_data.update_interval == RETRY_INTERVAL
+        await _wait(hass, RETRY_INTERVAL)
+    assert entry.runtime_data.update_interval == UPDATE_INTERVAL
+    assert hass.states.get(INDEX).state != STATE_UNAVAILABLE
 
 
 async def test_outage_is_logged_once(

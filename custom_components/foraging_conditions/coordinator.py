@@ -24,6 +24,7 @@ from .const import (
     CONF_GROUPS,
     CONF_PERSONAL_INDEX,
     DOMAIN,
+    FMI_EMPTY_UPDATES,
     RETRY_INTERVAL,
     SOURCE_AUTO,
     SOURCE_FMI,
@@ -32,7 +33,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .finds import Find, FindLog
-from .fmi import FmiClient, FmiDaily, FmiError, in_finland, merge
+from .fmi import FmiClient, FmiDaily, FmiError, FmiNoDataError, in_finland, merge
 from .model import (
     CLIMATE_GROUPS,
     MODEL_VERSION,
@@ -92,6 +93,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         self._archive_key: tuple[date, date] | None = None
         self._fmi: FmiDaily | None = None
         self._fmi_key: tuple[date, date] | None = None
+        self._fmi_empty = 0  # updates in a row without a single observation
         self._missing: set[str] = set()  # sources that did not answer last time
 
     @property
@@ -200,14 +202,27 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         key = (first_day, today)
         if key != self._fmi_key:
             fmi = await self._async_extra(
-                "FMI open data",
-                self.fmi.async_get_daily(
-                    self.latitude, self.longitude, first_day, today - timedelta(days=1)
-                ),
+                "FMI open data", self._async_fetch_fmi(first_day, today - timedelta(days=1))
             )
             if fmi is not None:
-                self._fmi, self._fmi_key = fmi, key
+                self._fmi_key = key
+                # Keep the earlier measurements if today brought none.
+                if fmi.values or self._fmi is None:
+                    self._fmi = fmi
         return self._fmi
+
+    async def _async_fetch_fmi(self, start: date, end: date) -> FmiDaily:
+        """Fetch from FMI; accept "no observations" only after several updates in a row."""
+        try:
+            fmi = await self.fmi.async_get_daily(self.latitude, self.longitude, start, end)
+        except FmiNoDataError:
+            self._fmi_empty += 1
+            if self._fmi_empty < FMI_EMPTY_UPDATES:
+                raise
+            # Most likely there is no station nearby: ask again tomorrow.
+            fmi = FmiDaily()
+        self._fmi_empty = 0
+        return fmi
 
     async def _async_archive(self, first_day: date, today: date) -> list[DayWeather]:
         """History from the season start up to the forecast window, cached per day."""
