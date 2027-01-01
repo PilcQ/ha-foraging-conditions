@@ -89,7 +89,7 @@ The `rain_14d` sensor shows the distance to the nearest FMI station for each mea
 | Bilberry index | 0–100 | Ripeness from growing degree days, rain, heat; capped after frost at flowering |
 | Lingonberry index | 0–100 | Ripeness from growing degree days until winter (a week of snow, or a 10-day mean below 0 °C); frost at flowering caps it, first autumn frost adds a bonus |
 | Cloudberry index | 0–100 | Early ripeness from growing degree days; frost at flowering hits hard |
-| Best day for chanterelles (and each other group) | date | Best day in the next 7 days; attributes `score`, `daily`, `trend`. Unknown when every day scores 0, such as out of season |
+| Best day for chanterelles (and each other group) | date | Best day in the next 7 days; attributes `score`, `daily`, `trend`. Unknown when every day scores 0, such as out of season, or when the stored forecast has run out |
 | Next mushroom flush | days | 0 = flush window open now, unknown = no soaking rain in the last 14 or next 7 days |
 | Rain last 7 / 14 days | mm | Sum of daily precipitation |
 | Ground frost nights last 14 days | nights | Nights with ground temperature below −2 °C |

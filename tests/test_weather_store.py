@@ -122,6 +122,9 @@ async def test_old_weather_moves_on_with_the_days(
     # The forecast ends 15 days after it was made; after that its last day is shown.
     assert data.series.days[data.today_index].day == TODAY + timedelta(days=expected)
     assert hass.states.get(INDEX).state.isdigit()
+    best = hass.states.get("sensor.forest_best_day_for_chanterelles").state
+    # A forecast that has run out names no day that has already passed.
+    assert (best == "unknown") is (days > 15)
     assert hass.states.get(INDEX).attributes["weather_updated"].startswith("2026-08-20")
 
 

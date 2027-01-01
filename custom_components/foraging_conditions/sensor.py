@@ -192,8 +192,10 @@ class ForagingBestDaySensor(ForagingEntity, SensorEntity):
     @property
     def native_value(self) -> date | None:
         best = self.coordinator.data.best_days.get(self._group)
-        # A week of zeros has no best day.
-        return best.day if best and best.score else None
+        # A week of zeros has no best day, and a forecast that has run out names no coming one.
+        if not best or not best.score or self.coordinator.data.outdated:
+            return None
+        return best.day
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

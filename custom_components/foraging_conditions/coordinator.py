@@ -70,6 +70,7 @@ class ForagingData:
     flush: Flush
     supported: bool
     weather_updated: datetime | None = None
+    outdated: bool = False  # the stored forecast ended before today
     fmi_used: bool = False
     fmi_distances: dict[str, float] | None = None
 
@@ -369,6 +370,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
             flush=next_flush(series, today_index),
             supported=is_supported_latitude(self.latitude),
             weather_updated=self.weather.updated,
+            outdated=today > series.days[-1].day,
             fmi_used=bool(fmi_data and fmi_data.values),
             fmi_distances=(
                 {k: round(v, 1) for k, v in fmi_data.distances.items()} if fmi_data else None
