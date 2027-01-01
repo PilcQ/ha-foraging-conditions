@@ -155,7 +155,7 @@ The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card
 type: custom:foraging-conditions-card
 ```
 
-It shows every index, the best days, the flush countdown and a 14-day rain and frost history, and it finds the sensors by itself. If your browser shows an old card after an update, reload the page.
+It says in one line whether today is a good day and for which groups, and shows every index with the best first, the best days, the flush countdown and a 14-day rain and frost history. Tap a row to see what its score is made of, the weakest factor first. The card finds the sensors by itself. If your browser shows an old card after an update, reload the page.
 
 Turn on **Hide groups that are out of season** in the card settings to save space. When nothing is in season, the card shows a scene that matches your local weather instead of an empty list:
 
@@ -247,7 +247,7 @@ actions:
 | Every index is 0 | The groups are out of season. This is normal in winter: see the `in_season` attribute. |
 | An index seems wrong | Its attributes show what drives it. Check that the pin is in the right forest. |
 | Degree days are too low | The weather archive did not answer. It is tried again every 15 minutes. |
-| No FMI measurements in Finland | Check the data source under **Configure**. Stations must be within 60 km; otherwise Open-Meteo is used. |
+| No FMI measurements in Finland | Check the data source under **Configure**. Stations must be within 60 km; otherwise Open-Meteo is used. FMI's service at times answers without any observations: it is then asked again at once, and every 15 minutes for the next updates. |
 | Every sensor is unavailable | Open-Meteo did not answer. It is tried again every 15 minutes. |
 | Setup keeps retrying | Open-Meteo did not answer. Home Assistant tries again by itself. |
 | The card is missing or old | Restart Home Assistant and reload the page. In the mobile app, reset the frontend cache in the app's debugging settings. |

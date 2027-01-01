@@ -29,6 +29,12 @@ FINLAND_BOX = (59.5, 19.0, 70.2, 31.7)
 SEARCH_LAT = 0.4
 SEARCH_LON = 0.85
 MAX_DISTANCE_KM = 60.0
+# The service at times answers 200 with no observations at all, and has them a moment later.
+EMPTY_ATTEMPTS = 5
+EMPTY_RETRY_DELAY = 1  # seconds
+# The empty answer tends to repeat for the same address, so each attempt asks for a
+# slightly larger box (about 100 m).
+EMPTY_RETRY_GROWTH = 0.001  # degrees
 
 NS = {
     "wfs": "http://www.opengis.net/wfs/2.0",
@@ -39,6 +45,10 @@ NS = {
 
 class FmiError(Exception):
     """FMI could not be reached or returned unusable data."""
+
+
+class FmiNoDataError(FmiError):
+    """FMI answered every attempt without a single observation."""
 
 
 def in_finland(latitude: float, longitude: float) -> bool:
@@ -60,6 +70,7 @@ class FmiDaily:
 
     values: dict[date, dict[str, float]] = field(default_factory=dict)
     distances: dict[str, float] = field(default_factory=dict)  # nearest station per parameter
+    empty: bool = False  # the answer held no observations, not even from far stations
 
 
 def parse_daily(xml_text: str | bytes, latitude: float, longitude: float) -> FmiDaily:
@@ -73,7 +84,8 @@ def parse_daily(xml_text: str | bytes, latitude: float, longitude: float) -> Fmi
         raise FmiError(f"FMI error: {text[:200]}")
 
     best: dict[tuple[date, str], tuple[float, float]] = {}
-    for el in root.iterfind(".//BsWfs:BsWfsElement", NS):
+    elements = root.findall(".//BsWfs:BsWfsElement", NS)
+    for el in elements:
         pos = el.findtext(".//gml:pos", default="", namespaces=NS).split()
         time = el.findtext("BsWfs:Time", default="", namespaces=NS)
         name = el.findtext("BsWfs:ParameterName", default="", namespaces=NS)
@@ -95,7 +107,7 @@ def parse_daily(xml_text: str | bytes, latitude: float, longitude: float) -> Fmi
         if key not in best or dist < best[key][0]:
             best[key] = (dist, value)
 
-    result = FmiDaily()
+    result = FmiDaily(empty=not elements)
     for (day, name), (dist, value) in best.items():
         result.values.setdefault(day, {})[name] = value
         result.distances[name] = min(dist, result.distances.get(name, dist))
@@ -136,9 +148,24 @@ class FmiClient:
     async def async_get_daily(
         self, latitude: float, longitude: float, start: date, end: date
     ) -> FmiDaily:
+        """Fetch daily values, asking again when the answer has no observations."""
+        for attempt in range(EMPTY_ATTEMPTS):
+            if attempt:
+                await asyncio.sleep(EMPTY_RETRY_DELAY)
+            result = await self._async_fetch(
+                latitude, longitude, start, end, attempt * EMPTY_RETRY_GROWTH
+            )
+            if not result.empty:
+                return result
+        raise FmiNoDataError("no observations in the answer")
+
+    async def _async_fetch(
+        self, latitude: float, longitude: float, start: date, end: date, growth: float
+    ) -> FmiDaily:
+        half_lat, half_lon = SEARCH_LAT + growth, SEARCH_LON + growth
         bbox = (
-            f"{longitude - SEARCH_LON:.3f},{latitude - SEARCH_LAT:.3f},"
-            f"{longitude + SEARCH_LON:.3f},{latitude + SEARCH_LAT:.3f}"
+            f"{longitude - half_lon:.3f},{latitude - half_lat:.3f},"
+            f"{longitude + half_lon:.3f},{latitude + half_lat:.3f}"
         )
         params = {
             "service": "WFS",
