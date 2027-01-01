@@ -155,7 +155,7 @@ The [Foraging Conditions Card](https://github.com/PilcQ/foraging-conditions-card
 type: custom:foraging-conditions-card
 ```
 
-It shows every index, the best days, the flush countdown and a 14-day rain and frost history, and it finds the sensors by itself. If your browser shows an old card after an update, reload the page.
+It says in one line whether today is a good day and for which groups, and shows every index with the best first, the best days, the flush countdown and a 14-day rain and frost history. Tap a row to see what its score is made of, the weakest factor first. The card finds the sensors by itself. If your browser shows an old card after an update, reload the page.
 
 Turn on **Hide groups that are out of season** in the card settings to save space. When nothing is in season, the card shows a scene that matches your local weather instead of an empty list:
 

@@ -4,7 +4,7 @@
  * https://github.com/PilcQ/ha-foraging-conditions
  */
 
-const CARD_VERSION = "0.4.2";
+const CARD_VERSION = "0.5.0";
 const DOMAIN = "foraging_conditions";
 
 export const GROUPS = [
@@ -140,6 +140,31 @@ const STRINGS = {
     remove: "Remove",
     found_error: "Saving failed: {error}",
     own_finds: "own finds",
+    day_good: "Good day",
+    day_fair: "Fair day",
+    day_poor: "Poor day",
+    day_none: "Not worth a trip today",
+    day_later: "Better: {day}, {name} {score}",
+    day_off: "Nothing is in season now",
+    no_good_day: "No good day this week",
+    weakest: "Weakest: {name}",
+    all_good: "Everything looks good",
+    history_link: "History",
+    lvl_good: "good",
+    lvl_fair: "fair",
+    lvl_poor: "poor",
+    off_why: "Out of season. The score stays at 0 until the season starts.",
+    f_rain: "Rain, {d} d",
+    f_air_temp: "Air temperature, {d} d",
+    f_drought: "Days since proper rain",
+    f_frost_nights: "Ground frost nights, {d} d",
+    f_season: "Time of year",
+    f_freezing_degree_days: "Winter frost so far",
+    f_degree_days: "Ripeness (warmth so far)",
+    f_hot_days: "Hot days, {d} d",
+    f_flowering_frost_nights: "Frost nights at flowering",
+    note_shock: "A cool spell 7–14 days ago helps",
+    note_frost: "The first frost has sweetened the berries",
   },
   fi: {
     title: "Keräilyolosuhteet",
@@ -181,6 +206,31 @@ const STRINGS = {
     remove: "Poista",
     found_error: "Tallennus ei onnistunut: {error}",
     own_finds: "omat löydöt",
+    day_good: "Hyvä päivä",
+    day_fair: "Kohtalainen päivä",
+    day_poor: "Heikko päivä",
+    day_none: "Tänään ei kannata lähteä",
+    day_later: "Parempi: {day}, {name} {score}",
+    day_off: "Mikään laji ei ole nyt kaudella",
+    no_good_day: "Ei hyvää päivää viikkoon",
+    weakest: "Heikoin: {name}",
+    all_good: "Kaikki on kohdallaan",
+    history_link: "Historia",
+    lvl_good: "hyvä",
+    lvl_fair: "kohtalainen",
+    lvl_poor: "heikko",
+    off_why: "Ei kautta. Pisteet pysyvät nollassa, kunnes kausi alkaa.",
+    f_rain: "Sade, {d} vrk",
+    f_air_temp: "Ilman lämpötila, {d} vrk",
+    f_drought: "Päiviä kunnon sateesta",
+    f_frost_nights: "Hallaöitä, {d} vrk",
+    f_season: "Vuodenaika",
+    f_freezing_degree_days: "Talven pakkaset tähän asti",
+    f_degree_days: "Kypsyys (kertynyt lämpö)",
+    f_hot_days: "Hellepäiviä, {d} vrk",
+    f_flowering_frost_nights: "Hallaöitä kukinnan aikaan",
+    note_shock: "Viileä jakso 7–14 päivää sitten auttaa",
+    note_frost: "Ensimmäinen halla on makeuttanut marjat",
   },
   sv: {
     title: "Plockförhållanden",
@@ -222,6 +272,31 @@ const STRINGS = {
     remove: "Ta bort",
     found_error: "Det gick inte att spara: {error}",
     own_finds: "egna fynd",
+    day_good: "Bra dag",
+    day_fair: "Hygglig dag",
+    day_poor: "Svag dag",
+    day_none: "Inte värt en tur i dag",
+    day_later: "Bättre: {day}, {name} {score}",
+    day_off: "Inget är i säsong nu",
+    no_good_day: "Ingen bra dag den här veckan",
+    weakest: "Svagast: {name}",
+    all_good: "Allt ser bra ut",
+    history_link: "Historik",
+    lvl_good: "bra",
+    lvl_fair: "hyggligt",
+    lvl_poor: "svagt",
+    off_why: "Utanför säsong. Poängen är 0 tills säsongen börjar.",
+    f_rain: "Regn, {d} d",
+    f_air_temp: "Lufttemperatur, {d} d",
+    f_drought: "Dagar sedan ordentligt regn",
+    f_frost_nights: "Nätter med markfrost, {d} d",
+    f_season: "Tid på året",
+    f_freezing_degree_days: "Vinterns kyla hittills",
+    f_degree_days: "Mognad (samlad värme)",
+    f_hot_days: "Heta dagar, {d} d",
+    f_flowering_frost_nights: "Frostnätter under blomningen",
+    note_shock: "En sval period för 7–14 dagar sedan hjälper",
+    note_frost: "Den första frosten har gjort bären sötare",
   },
   de: {
     title: "Sammelbedingungen",
@@ -263,6 +338,31 @@ const STRINGS = {
     remove: "Entfernen",
     found_error: "Speichern fehlgeschlagen: {error}",
     own_finds: "eigene Funde",
+    day_good: "Guter Tag",
+    day_fair: "Mäßiger Tag",
+    day_poor: "Schwacher Tag",
+    day_none: "Heute lohnt es sich nicht",
+    day_later: "Besser: {day}, {name} {score}",
+    day_off: "Zurzeit hat nichts Saison",
+    no_good_day: "Kein guter Tag in dieser Woche",
+    weakest: "Am schwächsten: {name}",
+    all_good: "Alles sieht gut aus",
+    history_link: "Verlauf",
+    lvl_good: "gut",
+    lvl_fair: "mäßig",
+    lvl_poor: "schwach",
+    off_why: "Keine Saison. Der Wert bleibt bei 0, bis die Saison beginnt.",
+    f_rain: "Regen, {d} T.",
+    f_air_temp: "Lufttemperatur, {d} T.",
+    f_drought: "Tage seit kräftigem Regen",
+    f_frost_nights: "Nächte mit Bodenfrost, {d} T.",
+    f_season: "Jahreszeit",
+    f_freezing_degree_days: "Winterkälte bisher",
+    f_degree_days: "Reife (gesammelte Wärme)",
+    f_hot_days: "Heiße Tage, {d} T.",
+    f_flowering_frost_nights: "Frostnächte zur Blütezeit",
+    note_shock: "Eine kühle Phase vor 7–14 Tagen hilft",
+    note_frost: "Der erste Frost hat die Beeren süßer gemacht",
   },
 };
 
@@ -281,6 +381,36 @@ export function scoreColor(score) {
   if (score >= 20) return "var(--warning-color, #f9a825)";
   return "var(--disabled-text-color, #9e9e9e)";
 }
+
+/** Score as a level: "good" from 70, "fair" from 45, "poor" from 20, otherwise "none". */
+export function scoreLevel(score) {
+  if (score >= 70) return "good";
+  if (score >= 45) return "fair";
+  return score >= 20 ? "poor" : "none";
+}
+
+/** What a score attribute of the integration says: "42.0 mm (1.00)" and its name "rain_26d". */
+export function parseFactor(name, text) {
+  const match = /^(unknown|-?[\d.]+)\s*(.*?)\s*\((\d+(?:\.\d+)?)\)$/.exec(String(text ?? ""));
+  if (!match) return undefined;
+  const [, base, days] = /^(.*?)(?:_(\d+)d)?$/.exec(name);
+  if (!(`f_${base}` in STRINGS.en)) return undefined;
+  return {
+    base,
+    days,
+    value: match[1] === "unknown" ? null : Number(match[1]),
+    unit: match[2],
+    score: Number(match[3]),
+  };
+}
+
+// Shown without the number: a day of the year or a frost sum says nothing to the reader.
+const NO_VALUE = ["season", "freezing_degree_days", "degree_days"];
+
+const NOTES = {
+  "cold-shock trigger 7-14 days ago": "note_shock",
+  "first frost has sweetened the berries": "note_frost",
+};
 
 /** All Foraging Conditions device ids found in the entity registry. */
 export function findDevices(hass) {
@@ -319,6 +449,7 @@ export function flushText(lang, state) {
 
 export function bestText(lang, isoDate, score, today = new Date(), hass = undefined) {
   if (!isoDate || isoDate === "unknown" || isoDate === "unavailable") return "";
+  if (score != null && scoreLevel(score) === "none") return t(lang, "no_good_day");
   const day = new Date(`${isoDate}T12:00:00`);
   const sameDay = day.toDateString() === today.toDateString();
   const label = sameDay
@@ -400,13 +531,36 @@ const STYLE = `
   .title { font-size: 1.2em; font-weight: 500; }
   .chip { font-size: 0.85em; padding: 4px 10px; border-radius: 12px;
           background: var(--secondary-background-color); white-space: nowrap; cursor: pointer; }
-  .chip.on { background: rgba(46,125,50,.15); color: var(--success-color, #2e7d32); font-weight: 500; }
+  .chip.on { background: rgba(46,125,50,.15); color: color-mix(in srgb, var(--success-color, #2e7d32) 50%, var(--primary-text-color, #212121)); font-weight: 500; }
   .stats { display: flex; gap: 16px; margin: 8px 0 12px; color: var(--secondary-text-color);
            font-size: 0.85em; flex-wrap: wrap; }
   .stats span { cursor: pointer; }
-  .row { display: grid; grid-template-columns: 30px 1fr 40px; align-items: center;
-         gap: 8px; padding: 6px 0; cursor: pointer; }
-  .row.off { opacity: .45; }
+  .verdict { margin-top: 8px; font-size: 1.05em; font-weight: 500; }
+  .verdict span { display: block; font-size: 0.85em; font-weight: 400; color: var(--secondary-text-color); }
+  .row { display: grid; grid-template-columns: 30px 1fr 40px; align-items: center; width: 100%;
+         gap: 8px; padding: 6px 0; cursor: pointer; box-sizing: border-box;
+         font: inherit; color: inherit; text-align: start; background: none; border: 0; }
+  .row > span { display: block; }
+  .row > .icon { display: flex; }
+  .row .name, .row .sub, .row .bar, .row .fill { display: block; }
+  .row.off .icon, .row.off .bar { opacity: .45; }
+  .row.off .name { color: var(--secondary-text-color); }
+  .row:focus-visible, .why button:focus-visible {
+    outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
+  /* Half text colour: readable on the card whatever the theme's own greens and ambers are. */
+  .good { --level: var(--success-color, #2e7d32); }
+  .fair { --level: #7cb342; }
+  .poor { --level: var(--warning-color, #f9a825); }
+  .good, .fair, .poor { color: color-mix(in srgb, var(--level) 50%, var(--primary-text-color, #212121)); }
+  .none { color: var(--secondary-text-color); }
+  .why { margin: 2px 0 10px 38px; padding: 10px 12px; border-radius: 8px; font-size: 0.9em;
+         background: var(--secondary-background-color); }
+  .why p { margin: 0 0 6px; }
+  .why .weakest { font-weight: 500; }
+  .why .factor { display: grid; grid-template-columns: 1fr auto 6.5em; gap: 8px; padding: 3px 0; }
+  .why .factor > :last-child { text-align: end; font-weight: 500; }
+  .why button { font: inherit; cursor: pointer; background: none; border: 0; min-height: 44px; padding: 0;
+                color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, var(--primary-text-color, #212121)); }
   .name { font-size: 0.95em; }
   .sub { font-size: 0.78em; color: var(--secondary-text-color); }
   .bar { height: 6px; border-radius: 3px; background: var(--divider-color, #e0e0e0);
@@ -432,7 +586,8 @@ const STYLE = `
   .finds[hidden] { display: none; }
   .finds button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
   .finds .open { width: 100%; min-height: 44px; border-radius: 12px; font-weight: 500;
-                 background: rgba(46,125,50,.15); color: var(--success-color, #2e7d32); }
+                 background: rgba(46,125,50,.15);
+                 color: color-mix(in srgb, var(--success-color, #2e7d32) 50%, var(--primary-text-color, #212121)); }
   .finds .panel { border-top: 1px solid var(--divider-color, #e0e0e0); padding-top: 12px; }
   .finds .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .finds .top b { font-weight: 500; }
@@ -519,43 +674,42 @@ class ForagingConditionsCard extends HTMLElement {
     const title = this._config.title ?? device?.name_by_user ?? device?.name ?? t(lang, "title");
 
     if (!deviceId || Object.keys(ents.index).length === 0) {
+      this._html = undefined;
       main.innerHTML = `<div class="empty">${esc(t(lang, "no_device"))}</div>`;
       this._updateFinds(lang, undefined, []);
       return;
     }
 
     const wanted = this._config.groups?.length ? this._config.groups : GROUPS;
-    const rows = wanted
+    const entries = wanted
       .filter((g) => ents.index[g])
       .map((g) => {
         const st = this._state(ents.index[g]);
-        const score = st ? Number(st.state) : null;
-        const inSeason = st?.attributes?.in_season !== false;
-        if (this._config.hide_out_of_season && !inSeason) return "";
         const best = this._state(ents.best[g]);
-        const name = t(lang, `group_${g}`);
-        const change = score - Number(st?.attributes?.base_score ?? score);
-        const own = inSeason && change ? ` · ${t(lang, "own_finds")} ${change > 0 ? "+" : ""}${change}` : "";
-        const sub = inSeason
-          ? bestText(lang, best?.state, best?.attributes?.score, new Date(), this._hass) + own
-          : t(lang, "out_of_season");
-        const pct = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
-        return `
-          <div class="row ${inSeason ? "" : "off"}" data-entity="${esc(ents.index[g])}">
-            <span class="icon" aria-hidden="true">${ICON_SVG[g] || ""}</span>
-            <div>
-              <div class="name">${esc(name)}</div>
-              <div class="sub">${esc(sub)}</div>
-              <div class="bar"><div class="fill" style="width:${pct}%;background:${scoreColor(score)}"></div></div>
-            </div>
-            <div class="score" style="color:${scoreColor(score)}">${Number.isFinite(score) ? score : "–"}</div>
-          </div>`;
-      })
+        return {
+          g,
+          attributes: st?.attributes || {},
+          score: st ? Number(st.state) : null,
+          inSeason: st?.attributes?.in_season !== false,
+          bestDay: best?.state,
+          bestScore: best?.attributes?.score,
+        };
+      });
+    // Best first and out of season last, unless the user chose an order of their own.
+    if (!this._config.groups?.length) {
+      const rank = (e) => (e.inSeason && Number.isFinite(e.score) ? e.score : -1);
+      entries.sort((a, b) => rank(b) - rank(a));
+    }
+    const rows = entries
+      .filter((e) => e.inSeason || !this._config.hide_out_of_season)
+      .map((e) => this._row(lang, e, ents.index[e.g]))
       .join("");
 
     let body = rows;
+    let verdict = this._verdict(lang, entries);
     const shown = wanted.filter((g) => ents.index[g]);
-    if (!rows.trim() && shown.length) {
+    if (!rows && shown.length) {
+      verdict = "";
       // Everything is hidden as out of season: show a winter scene instead of an empty card.
       const kind = sceneKind(
         this._state(ents.frost_nights_14d)?.state,
@@ -601,19 +755,118 @@ class ForagingConditionsCard extends HTMLElement {
         <div class="bars">${bars}</div></div>`;
     }
 
-    main.innerHTML = `
+    const html = `
         <div class="header">
           <div class="title">${esc(title)}</div>
           ${flush ? `<div class="chip ${flushOn ? "on" : ""}" data-entity="${esc(ents.flush)}">${esc(flushText(lang, flush.state))}</div>` : ""}
         </div>
+        ${verdict}
         <div class="stats">${stats}</div>
         ${body}
         ${history}`;
     this._updateFinds(lang, deviceId, wanted.filter((g) => ents.index[g]));
 
+    // Home Assistant calls this on every state change in the house: redraw only real changes.
+    if (html === this._html) return;
+    this._html = html;
+    const active = this.shadowRoot.activeElement;
+    const focused = main.contains(active) ? active.dataset.row || active.dataset.history : undefined;
+    const wasHistory = Boolean(focused && active.dataset.history);
+    main.innerHTML = html;
     main.querySelectorAll("[data-entity]").forEach((el) => {
       el.addEventListener("click", () => this._moreInfo(el.dataset.entity));
     });
+    main.querySelectorAll("[data-row]").forEach((el) => {
+      el.addEventListener("click", () => {
+        this._openRow = this._openRow === el.dataset.row ? undefined : el.dataset.row;
+        this._render();
+      });
+    });
+    if (focused) {
+      const row = main.querySelector(`[data-row="${focused}"]`);
+      ((wasHistory && main.querySelector(`[data-history="${focused}"]`)) || row)?.focus();
+    }
+  }
+
+  /** One line that says whether to go today, and for what. */
+  _verdict(lang, entries) {
+    const scored = entries.filter((e) => e.inSeason && Number.isFinite(e.score));
+    const line = (text, more = "") =>
+      `<div class="verdict">${esc(text)}${more ? `<span>${esc(more)}</span>` : ""}</div>`;
+    if (!scored.length) return entries.some((e) => e.inSeason) ? "" : line(t(lang, "day_off"));
+
+    const name = (e) => t(lang, `group_${e.g}`);
+    const top = [...scored].sort((a, b) => b.score - a.score);
+    const level = scoreLevel(top[0].score);
+    const same = top.filter((e) => scoreLevel(e.score) === level).slice(0, 2);
+    const text =
+      level === "none"
+        ? t(lang, "day_none")
+        : `${t(lang, `day_${level}`)}: ${same.map((e) => `${name(e)} ${e.score}`).join(", ")}`;
+
+    // A day that reaches a better level later in the week is worth waiting for.
+    const order = ["none", "poor", "fair", "good"];
+    const later = [...scored]
+      .filter((e) => /^\d{4}-/.test(e.bestDay || "") && Number.isFinite(e.bestScore))
+      .sort((a, b) => b.bestScore - a.bestScore)[0];
+    const better =
+      later && later.bestScore >= 45 && order.indexOf(scoreLevel(later.bestScore)) > order.indexOf(level);
+    return line(
+      text,
+      better
+        ? t(lang, "day_later", { day: formatDay(this._hass, later.bestDay, true), name: name(later), score: later.bestScore })
+        : "",
+    );
+  }
+
+  _row(lang, e, entityId) {
+    const { g, score, inSeason } = e;
+    const change = score - Number(e.attributes.base_score ?? score);
+    const own = inSeason && change ? ` · ${t(lang, "own_finds")} ${change > 0 ? "+" : ""}${change}` : "";
+    const sub = inSeason
+      ? bestText(lang, e.bestDay, e.bestScore, new Date(), this._hass) + own
+      : t(lang, "out_of_season");
+    const pct = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
+    const open = this._openRow === g;
+    return `
+      <button type="button" class="row ${inSeason ? "" : "off"}" data-row="${esc(g)}" aria-expanded="${open}">
+        <span class="icon" aria-hidden="true">${ICON_SVG[g] || ""}</span>
+        <span>
+          <span class="name">${esc(t(lang, `group_${g}`))}</span>
+          <span class="sub">${esc(sub)}</span>
+          <span class="bar"><span class="fill" style="width:${pct}%;background:${scoreColor(score)}"></span></span>
+        </span>
+        <span class="score ${scoreLevel(score)}">${Number.isFinite(score) ? score : "–"}</span>
+      </button>${open ? this._why(lang, e, entityId) : ""}`;
+  }
+
+  /** What the score is made of, weakest factor first. */
+  _why(lang, e, entityId) {
+    const factors = Object.entries(e.attributes)
+      .map(([name, text]) => parseFactor(name, text))
+      .filter(Boolean)
+      .sort((a, b) => a.score - b.score);
+    const label = (f) => t(lang, `f_${f.base}`, { d: f.days });
+    const lines = factors
+      .map((f) => {
+        const level = scoreLevel(f.score * 100);
+        const shown = NO_VALUE.includes(f.base) || f.value == null
+          ? ""
+          : `${formatNumber(this._hass, f.value)}${["mm", "°C"].includes(f.unit) ? ` ${f.unit}` : ""}`;
+        return `<div class="factor"><span>${esc(label(f))}</span><span>${esc(shown)}</span>
+          <span class="${level}">${esc(t(lang, `lvl_${level === "none" ? "poor" : level}`))}</span></div>`;
+      })
+      .join("");
+    let summary = "";
+    if (!e.inSeason) summary = t(lang, "off_why");
+    else if (factors.length)
+      summary = factors[0].score < 0.7 ? t(lang, "weakest", { name: label(factors[0]) }) : t(lang, "all_good");
+    const notes = (Array.isArray(e.attributes.notes) ? e.attributes.notes : [])
+      .filter((n) => NOTES[n])
+      .map((n) => `<p>${esc(t(lang, NOTES[n]))}</p>`)
+      .join("");
+    return `<div class="why">${summary ? `<p class="weakest">${esc(summary)}</p>` : ""}${notes}${lines}
+      <button type="button" data-entity="${esc(entityId)}" data-history="${esc(e.g)}">${esc(t(lang, "history_link"))}</button></div>`;
   }
 
   /** Draw the find panel only when something it depends on has changed. */
@@ -773,7 +1026,7 @@ class ForagingConditionsCard extends HTMLElement {
   }
 }
 
-const EDITOR_SCHEMA = [
+export const editorSchema = (lang) => [
   { name: "device_id", selector: { device: { integration: DOMAIN } } },
   { name: "title", selector: { text: {} } },
   {
@@ -782,7 +1035,7 @@ const EDITOR_SCHEMA = [
       select: {
         multiple: true,
         mode: "list",
-        options: GROUPS.map((g) => ({ value: g, label: g.replace("_", " ") })),
+        options: GROUPS.map((g) => ({ value: g, label: t(lang, `group_${g}`) })),
       },
     },
   },
@@ -860,7 +1113,11 @@ class ForagingConditionsCardEditor extends HTMLElement {
       this.appendChild(this._form);
     }
     this._form.hass = this._hass;
-    this._form.schema = EDITOR_SCHEMA;
+    const lang = this._hass.locale?.language || this._hass.language;
+    if (this._lang !== lang) {
+      this._lang = lang;
+      this._form.schema = editorSchema(lang);
+    }
     this._form.data = { show_history: true, hide_out_of_season: false, show_find_button: true, ...this._config };
   }
 }
