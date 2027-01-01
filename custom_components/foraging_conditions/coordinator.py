@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 import logging
@@ -22,8 +24,11 @@ from .const import (
     CONF_GROUPS,
     CONF_PERSONAL_INDEX,
     DOMAIN,
+    RETRY_INTERVAL,
     SOURCE_AUTO,
     SOURCE_FMI,
+    STARTUP_EXTRA_LIMIT,
+    STARTUP_FORECAST_LIMIT,
     UPDATE_INTERVAL,
 )
 from .finds import Find, FindLog
@@ -87,6 +92,7 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         self._archive_key: tuple[date, date] | None = None
         self._fmi: FmiDaily | None = None
         self._fmi_key: tuple[date, date] | None = None
+        self._missing: set[str] = set()  # sources that did not answer last time
 
     @property
     def latitude(self) -> float:
@@ -169,19 +175,38 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
         await self._async_finds_changed()
         return True
 
+    def _startup_limit(self, seconds: float) -> asyncio.Timeout:
+        """Limit a fetch that Home Assistant's start waits for; no extra limit later."""
+        return asyncio.timeout(seconds if self.data is None else None)
+
+    async def _async_extra[T](self, name: str, request: Awaitable[T]) -> T | None:
+        """Fetch data the indexes can do without; None if it did not arrive."""
+        try:
+            async with self._startup_limit(STARTUP_EXTRA_LIMIT):
+                result = await request
+        except (OpenMeteoError, FmiError, TimeoutError) as err:
+            # One warning per outage, because the retries are frequent.
+            level = logging.DEBUG if name in self._missing else logging.WARNING
+            _LOGGER.log(level, "%s unavailable: %s", name, str(err) or type(err).__name__)
+            self._missing.add(name)
+            return None
+        self._missing.discard(name)
+        return result
+
     async def _async_fmi(self, first_day: date, today: date) -> FmiDaily | None:
         """Measured daily values from FMI stations, cached per day."""
+        if not self.use_fmi:
+            return None
         key = (first_day, today)
-        if key == self._fmi_key and self._fmi is not None:
-            return self._fmi
-        try:
-            self._fmi = await self.fmi.async_get_daily(
-                self.latitude, self.longitude, first_day, today - timedelta(days=1)
+        if key != self._fmi_key:
+            fmi = await self._async_extra(
+                "FMI open data",
+                self.fmi.async_get_daily(
+                    self.latitude, self.longitude, first_day, today - timedelta(days=1)
+                ),
             )
-            self._fmi_key = key
-        except FmiError as err:
-            _LOGGER.warning("FMI open data unavailable, using Open-Meteo only: %s", err)
-            return self._fmi
+            if fmi is not None:
+                self._fmi, self._fmi_key = fmi, key
         return self._fmi
 
     async def _async_archive(self, first_day: date, today: date) -> list[DayWeather]:
@@ -192,52 +217,66 @@ class ForagingCoordinator(DataUpdateCoordinator[ForagingData]):
             return []
         key = (start, end)
         if key != self._archive_key:
-            try:
-                self._archive = await self.client.async_get_archive(
-                    self.latitude, self.longitude, start, end
-                )
-                self._archive_key = key
-            except OpenMeteoError as err:
-                # Degree days will be low until the archive answers; log and go on.
-                _LOGGER.warning("Open-Meteo archive unavailable: %s", err)
-                return self._archive
+            # Degree days are low until the archive answers.
+            archive = await self._async_extra(
+                "Open-Meteo archive",
+                self.client.async_get_archive(self.latitude, self.longitude, start, end),
+            )
+            if archive is not None:
+                self._archive, self._archive_key = archive, key
         return self._archive
 
     async def _async_climate(self, today: date) -> float | None:
         """Mean yearly degree-day sum of the last full years, refreshed once a year."""
         place = [round(self.latitude, 2), round(self.longitude, 2)]
         if not self.climate.is_current(place, today):
-            try:
-                days = await self.client.async_get_archive(
+            days = await self._async_extra(
+                "Open-Meteo climate history",
+                self.client.async_get_archive(
                     self.latitude,
                     self.longitude,
                     date(today.year - CLIMATE_YEARS, 1, 1),
                     date(today.year - 1, 12, 31),
-                )
-            except OpenMeteoError as err:
-                _LOGGER.warning("Open-Meteo climate history unavailable: %s", err)
-            else:
-                value = annual_degree_days(days)
-                if value is not None:
-                    await self.climate.async_save(value, place, today)
+                ),
+            )
+            value = annual_degree_days(days) if days else None
+            if value is not None:
+                await self.climate.async_save(value, place, today)
         return self.climate.value(place)
+
+    async def _async_forecast(self, today: date) -> list[DayWeather]:
+        try:
+            async with self._startup_limit(STARTUP_FORECAST_LIMIT):
+                forecast = await self.client.async_get_forecast(
+                    self.latitude, self.longitude, today
+                )
+        except OpenMeteoError as err:
+            raise UpdateFailed(f"Open-Meteo request failed: {err}") from err
+        except TimeoutError:
+            raise UpdateFailed("Open-Meteo request failed: TimeoutError") from None
+        if not forecast:
+            raise UpdateFailed("Open-Meteo returned no days")
+        return forecast
 
     async def _async_update_data(self) -> ForagingData:
         today = dt_util.now().date()
-        try:
-            forecast = await self.client.async_get_forecast(self.latitude, self.longitude, today)
-        except OpenMeteoError as err:
-            raise UpdateFailed(f"Open-Meteo request failed: {err}") from err
-        if not forecast:
-            raise UpdateFailed("Open-Meteo returned no days")
+        # Holds if the forecast fails; the full interval returns when everything has answered.
+        self.update_interval = RETRY_INTERVAL
+        forecast = await self._async_forecast(today)
+        first_day = forecast[0].day
+        # Side by side, so that one slow source does not add to the others.
+        fmi_data, archive, annual = await asyncio.gather(
+            self._async_fmi(first_day, today),
+            self._async_archive(first_day, today),
+            self._async_climate(today),
+        )
+        if not self._missing:
+            self.update_interval = UPDATE_INTERVAL
 
-        fmi_data = await self._async_fmi(forecast[0].day, today) if self.use_fmi else None
         if fmi_data is not None and fmi_data.values:
             forecast = merge(forecast, fmi_data, today)
-
-        archive = await self._async_archive(forecast[0].day, today)
-        days = [d for d in archive if d.day < forecast[0].day] + forecast
-        series = Series(days, self.latitude, await self._async_climate(today))
+        days = [d for d in archive if d.day < first_day] + forecast
+        series = Series(days, self.latitude, annual)
 
         today_index = series.index_of(today)
         if today_index is None:
