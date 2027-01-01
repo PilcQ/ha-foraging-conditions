@@ -43,9 +43,11 @@ How good are the conditions in the forest right now? This integration turns free
 
 The Marketplace is built into Home Assistant 2026.11 and later.
 
-1. Click the button above. It opens **Foraging Conditions** in your own Home Assistant's Marketplace.
+1. Open **Settings → Marketplace** and search for **Foraging Conditions**, or open the integration directly with the button above.
 2. Choose **Download** and restart Home Assistant.
 3. Continue with [Configuration](#configuration).
+
+**If the search does not find it**, add it as a custom repository: **Settings → Marketplace → ⋮ → Custom repositories**, address `https://github.com/PilcQ/ha-foraging-conditions`, type **Integration**. Then install it the same way.
 
 New versions appear under **Settings → Updates**. The Release badge at the top shows the latest version, and the [release notes](https://github.com/PilcQ/ha-foraging-conditions/releases) list the changes.
 
